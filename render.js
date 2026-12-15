@@ -212,10 +212,31 @@ function foot(m, p){
   return `<footer class="foot"><span><b>Bản đồ thể loại văn · ${esc(m.ref)}</b> · Nguồn: ${esc(src.join(' · '))}</span><span>${m.source==='ai'?'Phân tích: AI + tài liệu dự án':'Phân tích tự động offline'} · Trang <span class="pgno">${p}</span></span></footer>`;
 }
 
+
+/* ---------- bối cảnh cần biết ---------- */
+function contextPanel(m){
+  const c = m.context; if(!c || !(c.author || c.setting || has(c.culture) || c.near)) return '';
+  const row = (k, v) => v ? `<div class="cxr"><b>${esc(k)}</b><div>${v}</div></div>` : '';
+  const near = c.near || {};
+  const pos = c.section ? `${esc(c.section)}${has(c.before)?`<br><span class="note">Trước đó: ${esc(c.before[0].title)} (${esc(c.before[0].range)})</span>`:''}${has(c.after)?`<br><span class="note">Sau đó: ${esc(c.after[0].title)} (${esc(c.after[0].range)})</span>`:''}` : '';
+  const outline = has(c.sections) ? `<div class="bk-out">${c.sections.map(s=>`<span class="${c.section && c.section.startsWith(s.label)?'on':''}">${s.a===s.b?s.a:s.a+'–'+s.b} ${esc(s.label)}</span>`).join('')}</div>` : '';
+  return panel('s12 c-green', `${ph('Bối cảnh cần biết', 'sách · vị trí · ngữ cảnh gần · văn hóa')}
+    <div class="cxg"><div>
+      ${row('Tác giả', esc(c.author))}${row('Thời điểm', esc(c.date))}${row('Hoàn cảnh & người nhận', esc(c.setting || c.historical))}${row('Mục đích & chủ đề của sách', esc(c.purpose))}
+    </div><div>
+      ${row('Vị trí của đoạn trong sách', pos)}
+      ${row('Câu ngay trước', near.prev ? `<span class="r">${esc(near.prev.ref)}</span> ${esc(near.prev.text)}` : '')}
+      ${row('Câu ngay sau', near.next ? `<span class="r">${esc(near.next.ref)}</span> ${esc(near.next.text)}` : '')}
+    </div></div>
+    ${outline ? row('Bố cục cả sách', outline) : ''}
+    ${has(c.culture) ? row('Bối cảnh văn hóa – lịch sử trong đoạn', `<ul class="ev">${c.culture.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`) : ''}
+    ${c.source ? `<p class="note" style="margin-top:.8mm">Nguồn bối cảnh: ${esc(c.source)}</p>` : ''}`);
+}
 /* ---------- khung để trống cho người dùng tự ghi (không bao giờ bỏ phần nào) ---------- */
 const lines = n => `<div class="lines">${'<i></i>'.repeat(n)}</div>`;
 function blankPanel(cls, title, hint, n){ return panel(cls+' blank', `${ph(title,'tự điền')}<p class="hint">${esc(hint)}</p>${lines(n||4)}`); }
 const BLANK = {
+  context: m => blankPanel('s12 c-green', 'Bối cảnh cần biết', 'Nhập tham chiếu (ví dụ Sáng Thế Ký 1:1-31) để app tự liệt kê bối cảnh của sách và đoạn.', 3),
   main: m => blankPanel('s12 c-red', 'Diễn tiến của bản văn', 'Chia đoạn thành các đơn vị nhỏ. Ghi câu, ý chính và từ nối giữa các đơn vị.', 6),
   structure: m => blankPanel('s6 c-navy', 'Cấu trúc', 'Bản văn được sắp xếp thế nào: tuyến tính, song song, khung bao hay đồng tâm? Ghi các đơn vị A, B, C…', 5),
   chars: m => blankPanel('s6 c-plum', 'Nhân vật / người được nói đến', 'Ai có mặt? Ai nói, ai im lặng? Quan hệ giữa họ ra sao?', 5),
@@ -243,7 +264,7 @@ BD.render = function(m){
   if(!main && has(m.scenes)) main = plotPanel(m);
   const narr = ['narrative','discourse'].includes(g);
   const p1body = need('Thể loại', genrePanel(m)) + need('Ý chính và bố cục', ideaPanel(m)) + need('Sơ đồ chính', main, BLANK.main) + need('Bốn lăng kính đọc', lensPanel(m), BLANK.tech);
-  const body2 = need('Cấu trúc', structurePanel(m), BLANK.structure)
+  const body2 = need('Bối cảnh', contextPanel(m), BLANK.context) + need('Cấu trúc', structurePanel(m), BLANK.structure)
     + (narr ? need('Nhân vật', charPanel(m), BLANK.chars) : need('Từ khóa', keywordPanel(m), BLANK.keywords))
     + (narr ? need('Phân cảnh', sceneTable(m), BLANK.scenes) + need('Từ khóa', keywordPanel(m), BLANK.keywords) + need('Đối thoại', dialoguePanel(m), BLANK.dialogue) : '')
     + need('Kỹ thuật văn chương', techPanel(m), BLANK.tech) + need('Tiếng vọng', echoPanel(m), BLANK.echoes);

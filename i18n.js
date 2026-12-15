@@ -74,6 +74,7 @@ const PAIRS = [
  ['Từ nào lặp lại nhiều lần? Lặp ở đâu và có thay đổi không?','Which words repeat? Where, and do they change?'],['Đoạn này không có lời nói trực tiếp mà máy nhận ra. Vì sao người kể chỉ thuật lại mà không cho nhân vật nói?','No direct speech was detected. Why does the narrator report rather than let characters speak?'],
  ['Lặp lại, tương phản, điệp khúc, chơi chữ, chi tiết bất ngờ… Ghi câu và tác dụng.','Repetition, contrast, refrain, wordplay, surprising detail… Note the verse and its effect.'],['Tìm 3 chỗ khác trong Kinh Thánh nói cùng chủ đề hoặc dùng cùng hình ảnh. Ghi câu và điểm giống nhau.','Find 3 other passages on the same theme or image. Note the verse and the link.'],
  ['Điều gì được nói thẳng, nhấn mạnh hoặc lặp lại?','What is stated, stressed or repeated?'],['Điều gì không được kể? Đừng lấp bằng tưởng tượng (Alter ch.6).','What is left untold? Do not fill it with imagination (Alter ch.6).'],['Ý chính của đoạn (một câu):','Big idea (one sentence):'],
+ ['Bối cảnh cần biết','Background you need'],['sách · vị trí · ngữ cảnh gần · văn hóa','book · position · near context · culture'],['Tác giả','Author'],['Thời điểm','Date'],['Hoàn cảnh & người nhận','Setting & audience'],['Mục đích & chủ đề của sách','Purpose & theme of the book'],['Vị trí của đoạn trong sách','Place in the book'],['Câu ngay trước','Verse before'],['Câu ngay sau','Verse after'],['Bố cục cả sách','Outline of the book'],['Bối cảnh văn hóa – lịch sử trong đoạn','Cultural & historical background'],['Nguồn bối cảnh:','Background sources:'],['Trước đó:','Before:'],['Sau đó:','After:'],['— nối với câu','— linked to verse'],
  ['Ngũ Kinh','the Pentateuch'],['Sách lịch sử','the Historical Books'],['Văn khôn ngoan','Wisdom Literature'],['Tiên tri lớn','the Major Prophets'],['Tiên tri nhỏ','the Minor Prophets'],['Phúc Âm','the Gospels'],['Công vụ','Acts'],['Thư Phao-lô','the Pauline Letters'],['Thư chung','the General Letters'],['Ví dụ (parable) trong','Parable in'],['Có dấu hiệu ví dụ (parable)','Signs of a parable'],
  ['Đức Chúa Cha (tiếng từ mây)','God the Father (voice from the cloud)'],['Đức Chúa Cha (tiếng từ trời)','God the Father (voice from heaven)'],['Đức Chúa Jêsus','Jesus'],['Chúa Jêsus','Jesus'],['Đức Giê-hô-va','the LORD'],['Đức Chúa Trời','God'],['Đức Thánh Linh','the Holy Spirit'],['Đức Chúa Cha','God the Father'],['Người kể chuyện','Narrator']
 ];
@@ -133,6 +134,12 @@ BD.methodFor = (g, lang) => ((lang||BD.lang)==='en' ? BD.METHOD_EN : BD.METHOD)[
 
 /* ---- Kinh Thánh đóng gói sẵn ---- */
 const POETIC = { PSA:[1,150], PRO:[1,31], SNG:[1,8], LAM:[1,5], JOB:[3,41] };
+BD.loadXref = function(){
+  if(window.XREF) return Promise.resolve(window.XREF);
+  return new Promise(ok => { const s = document.createElement('script'); s.src = 'xref.js'; s.onload = () => ok(window.XREF); s.onerror = () => ok(null); document.head.appendChild(s); });
+};
+/* nạp sẵn Kinh Thánh + tham chiếu chéo trước khi phân tích, để app tự điền đủ mọi khung */
+BD.ready = function(){ return Promise.all([BD.loadBible(BD.lang).catch(()=>null), BD.loadXref()]); };
 BD.loadBible = function(lang){
   const name = lang==='en' ? 'BIBLE_EN' : 'BIBLE_VI';
   if(window[name]) return Promise.resolve(window[name]);

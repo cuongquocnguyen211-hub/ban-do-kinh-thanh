@@ -99,15 +99,16 @@ function readInput(){
 }
 
 // OFFLINE
-$('btnOffline').onclick = () => {
+$('btnOffline').onclick = async () => {
   const inp = readInput(); if(!inp) return;
+  await BD.ready();
   try { const m = BD.analyze(inp.ref, inp.text, inp.genre); status(''); show(m); }
   catch(e){ console.error(e); status('Không phân tích được: '+e.message, true); }
 };
 
 function mergeAI(base, ai, forced){
   const g = forced || (BD.GENRES[ai.genre] ? ai.genre : base.genre);
-  const merged = Object.assign({}, base, ai, { source:'ai', genre: g, ref: base.ref, verses: base.verses, verseCount: base.verseCount, method: BD.methodFor(g, base.lang), genreScores: base.genreScores, created: new Date().toISOString() });
+  const merged = Object.assign({}, base, ai, { source:'ai', genre: g, ref: base.ref, verses: base.verses, verseCount: base.verseCount, method: BD.methodFor(g, base.lang), genreScores: base.genreScores, created: new Date().toISOString(), context: Object.assign({}, base.context||{}, ai.context||{}) });
   if(!ai.keywords || !ai.keywords.length) merged.keywords = base.keywords;
   delete merged.id;
   return merged;
@@ -115,8 +116,9 @@ function mergeAI(base, ai, forced){
 
 // MIỄN PHÍ: sao chép lời nhắc sang Claude, dán kết quả lại
 let pending = null;
-$('btnClaude').onclick = () => {
+$('btnClaude').onclick = async () => {
   const inp = readInput(); if(!inp) return;
+  await BD.ready();
   const base = BD.analyze(inp.ref, inp.text, inp.genre);
   pending = { inp, base };
   $('promptBox').value = BD.buildPrompt(base.ref, inp.text, base);
@@ -147,6 +149,7 @@ $('btnAI').onclick = async () => {
   const inp = readInput(); if(!inp) return; $('dlgClaude').open && $('dlgClaude').close();
   const key = localStorage.getItem(LS_KEY);
   if(!key){ $('dlgSet').showModal(); status('Hãy nhập khóa API trong Cài đặt trước.', true); return; }
+  await BD.ready();
   const base = BD.analyze(inp.ref, inp.text, inp.genre);
   $('btnAI').disabled = true; aborter = new AbortController();
   const t0 = Date.now();

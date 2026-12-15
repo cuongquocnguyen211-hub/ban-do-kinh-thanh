@@ -9,6 +9,7 @@ const norm = s => strip(String(s||'')).toLowerCase().replace(/[^a-z0-9]/g,'');
 const low = s => String(s||'').toLowerCase();
 const countOf = (text, phrase) => { let n=0, i=0; const t=low(text), p=low(phrase); if(!p) return 0; while((i=t.indexOf(p,i))>=0){n++; i+=p.length;} return n; };
 const uniq = a => [...new Set(a)];
+const hasWord = (t, w) => new RegExp('(^|[^\\p{L}])' + w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '(?=[^\\p{L}]|$)', 'iu').test(t);
 BD.util = { strip, norm, low, countOf, uniq };
 
 /* ---------- tham chiếu ---------- */
@@ -153,7 +154,7 @@ function detectGenre(ref, verses, text){
 BD.detectGenre = detectGenre;
 
 /* ---------- từ khóa ---------- */
-const STOP = new Set(('và là thì mà của cho các những một người kẻ ấy này nầy đó đây ra vào lên xuống đến đi trong ngoài trên dưới với cùng rằng bèn rồi đoạn khi lúc bởi vì nên để có không chẳng chớ đã sẽ đang hãy phải được bị như hơn ai gì nào sao hầu lại cũng còn nữa thay bao nhiêu mọi cả hết vả song nhưng hoặc hay tôi ta ngươi các_ngươi chúng nó họ người ngài mình mầy anh em chi nơi điều sự việc thật quả theo về tại từ ở nếu dầu đều thể lấy làm thấy biết nói phán thưa đáp hỏi xem the and of to a in that he it was for on is with his they be at as i you not this but are from or have by had which their them one all were we when there your will said so if what then up out into him me my no our who an has do did would may shall unto ye thee thou thy hath cái đức').split(/\s+/));
+const STOP = new Set(('và là thì mà của cho các những một người kẻ ấy này nầy đó đây ra vào lên xuống đến đi trong ngoài trên dưới với cùng rằng bèn rồi đoạn khi lúc bởi vì nên để có không chẳng chớ đã sẽ đang hãy phải được bị như hơn ai gì nào sao hầu lại cũng còn nữa thay bao nhiêu mọi cả hết vả song nhưng hoặc hay tôi ta ngươi các_ngươi chúng nó họ người ngài mình mầy anh em chi nơi điều sự việc thật quả theo về tại từ ở nếu dầu đều thể lấy làm thấy biết nói phán thưa đáp hỏi xem the and of to a in that he it was for on is with his they be at as i you not this but are from or have by had which their them one all were we when there your will said so if what then up out into him me my no our who an has do did would may shall unto ye thee thou thy hath cái đức vậy bèn liền đoạn rồi kìa nầy').split(/\s+/));
 function tokens(s){ return low(s).replace(/[“”"'‘’()\[\].,;:!?…—–]/g,' ').split(/\s+/).filter(Boolean); }
 function keywords(verses, extraStop){
   const uni = {}, bi = {}, at = {};
@@ -223,7 +224,7 @@ function dialogue(verses, chars){
       const quote = (rest.match(/^[^”"]*/)||[''])[0].trim();
       const to = (m[2]||'').match(/(?:cùng|với|to)\s+(.+)/);
       speechWords += quote.split(/\s+/).length;
-      speeches.push({ ref: vref(v), speaker: speaker || '(chưa rõ)', verb: m[1], to: to ? to[1].trim() : '', quote: quote.slice(0,140) });
+      speeches.push({ ref: vref(v), speaker: speaker || '(chưa rõ)', verb: m[1], to: to ? to[1].trim() : '', quote: quote });
     }
   });
   const by = {}; speeches.forEach(sp => { by[sp.speaker]=(by[sp.speaker]||0)+1; });
@@ -245,7 +246,7 @@ function emotions(verses){
   return verses.map(v => {
     const t = ' '+low(v.flat)+' ';
     const hits = [];
-    EMO.forEach(([vi,key,ws]) => { const w = ws.find(x => t.includes(x)); if(w) hits.push({ emo:vi, key, word:w }); });
+    EMO.forEach(([vi,key,ws]) => { const w = ws.find(x => hasWord(t, x)); if(w) hits.push({ emo:vi, key, word:w }); });
     return { ref: vref(v), hits };
   });
 }
@@ -358,8 +359,171 @@ function analyze(refStr, text, forcedGenre){
   map.places = places(verses); map.times = times(verses);
   map.questions = BD.methodFor(genre).questions;
   map.offlineNote = 'Bản đồ khung tự động (không cần mạng). Các mục ghi “gợi ý” do máy đếm và so khớp từ khóa; hãy kiểm chứng bằng bản văn. Bấm “Bản học thuật đầy đủ (miễn phí qua Claude)” để có bản đầy đủ.';
+  enrich(map, ref, verses, chars);
   return map;
 }
+
+/* =====================================================================
+   TỰ ĐIỀN MỌI KHUNG: bối cảnh, tiếng vọng, nói rõ / im lặng, thông điệp, phân cảnh
+   (rút từ bản văn + bảng bối cảnh sách + tham chiếu chéo OpenBible; không cần mạng)
+   ===================================================================== */
+const DIV_RE = /(Đức Chúa Jêsus|Chúa Jêsus|Đức Giê-hô-va|Giê-hô-va Đức Chúa Trời|Đức Chúa Trời|Đức Thánh Linh|Đức Chúa Cha|Ngài|the LORD God|the LORD|God|Jesus)\s+(?:lại\s+|bèn\s+|cũng\s+|đã\s+|sẽ\s+|liền\s+|thì\s+)?([\p{Ll}]+(?:\s[\p{Ll}]+){0,2})/gu;
+const VERB2 = ['dựng nên','làm nên','đặt tên','ban phước','phân rẽ','sai đến','giải cứu','tha thứ','yêu thương','chữa lành','kêu gọi','phán cùng','phán rằng','nhìn thấy','ra lịnh','truyền rằng','đáp rằng','biến hóa','sống lại','gọi đến','dẫn đến','ở cùng','lập giao','nhớ đến'];
+const NOTVERB = new Set(['là','của','và','thì','mà','có','ở','trong','với','cho','ta','tôi','chúng','các','những','người','ngài','chúa','trời','đất','nầy','ấy','đó','đã','sẽ','rằng']);
+function actionsOf(verses, re){
+  const acts = {};
+  verses.forEach(v => { let m; re.lastIndex = 0; while((m = re.exec(v.flat))){
+    const ph = low(m[2]); const two = ph.split(' ').slice(0,2).join(' ');
+    let verb = VERB2.includes(two) ? two : ph.split(' ')[0];
+    if(verb==='phán rằng'||verb==='phán cùng') verb='phán';
+    if(NOTVERB.has(verb) || verb.length<2) continue;
+    (acts[verb] = acts[verb] || []).push(vref(v)); } });
+  return Object.entries(acts).map(([verb,refs])=>({ verb, refs: uniq(refs) })).sort((a,b)=>b.refs.length-a.refs.length);
+}
+function bookIndex(ref){ return ref ? BD.BOOKS.findIndex(b=>b[0]===ref.book.code) : -1; }
+function bibleText(bi, c, v){ const B = BD.lang==='en' ? window.BIBLE_EN : window.BIBLE_VI; return B && B[bi] && B[bi][c-1] ? B[bi][c-1][v-1] || '' : ''; }
+function bookName(bi){ const b = BD.BOOKS[bi]; return b ? (BD.lang==='en' ? b[2] : b[1]) : ''; }
+function parseOutline(str){ return String(str||'').split(';').map(x=>{ const m = x.match(/^(\d+)(?:-(\d+))?\s+(.*)$/); return m ? { a:+m[1], b:+(m[2]||m[1]), label:m[3] } : null; }).filter(Boolean); }
+
+function buildContext(ref, verses){
+  const bi = bookIndex(ref); if(bi<0) return null;
+  const C = BD.BOOKCTX && BD.BOOKCTX[bi]; if(!C) return null;
+  const [author, date, setting, purpose, redemptive, outline] = C;
+  const secs = parseOutline(outline);
+  const c = ref.c1;
+  const inSec = secs.filter(s => c>=s.a && c<=s.b).sort((x,y)=>(x.b-x.a)-(y.b-y.a))[0];
+  const idx = inSec ? secs.indexOf(inSec) : -1;
+  const rng = s => s.a===s.b ? `chương ${s.a}` : `chương ${s.a}–${s.b}`;
+  const ctx = { author, date, setting, purpose, redemptive, sections: secs,
+    section: inSec ? `${inSec.label} (${rng(inSec)})` : '',
+    before: idx>0 ? [{ range: rng(secs[idx-1]).replace('chương ',''), title: secs[idx-1].label, text:'' }] : [],
+    after: idx>=0 && idx<secs.length-1 ? [{ range: rng(secs[idx+1]).replace('chương ',''), title: secs[idx+1].label, text:'' }] : [],
+    historical: setting, culture: [], near: {}, source: BD.CTX_SOURCES ? BD.CTX_SOURCES[ref.book.group] : '' };
+  // ngữ cảnh gần: câu ngay trước và ngay sau đoạn
+  const first = verses[0], last = verses[verses.length-1];
+  if(first && last){
+    const B = BD.lang==='en' ? window.BIBLE_EN : window.BIBLE_VI;
+    if(B && B[bi]){
+      let pc = first.c||c, pv = first.n-1; if(pv<1 && pc>1){ pc = pc-1; pv = (B[bi][pc-1]||[]).length; }
+      if(pv>=1) ctx.near.prev = { ref: `${pc}:${pv}`, text: bibleText(bi,pc,pv) };
+      let nc = last.c||c, nv = last.n+1; if(!B[bi][nc-1] || nv > B[bi][nc-1].length){ nc = nc+1; nv = 1; }
+      if(B[bi][nc-1]) ctx.near.next = { ref: `${nc}:${nv}`, text: bibleText(bi,nc,nv) };
+    }
+  }
+  const all = ' '+low(verses.map(v=>v.flat).join(' '))+' ';
+  (BD.CULTURE||[]).forEach(([w,note]) => { if(all.includes(' '+w) && !ctx.culture.some(x=>x===note)) ctx.culture.push(note); });
+  return ctx;
+}
+
+function buildEchoes(ref, verses){
+  const bi = bookIndex(ref); const X = window.XREF; if(bi<0 || !X) return [];
+  const inPassage = (b,c,v) => b===bi && verses.some(x => (x.c||ref.c1)===c && x.n===v);
+  const agg = {};
+  verses.forEach(v => { const key = `${bi}.${v.c||ref.c1}.${v.n}`; String(X[key]||'').split('|').filter(Boolean).forEach(item => {
+    const [tgt, votes] = item.split('~'); const [b,c,vv] = tgt.split('-')[0].split('.').map(Number);
+    if(inPassage(b,c,vv)) return;
+    const a = agg[tgt] = agg[tgt] || { tgt, b, c, v:vv, score:0, from:[] }; a.score += +votes; a.from.push(vref(v)); }); });
+  let list = Object.values(agg).sort((x,y)=>y.score-x.score);
+  const ot = bi < 39; const pick = list.slice(0,5);
+  list.filter(e => (e.b<39)!==ot && !pick.includes(e)).slice(0,2).forEach(e=>pick.push(e));
+  return pick.map(e => {
+    const end = e.tgt.includes('-') ? e.tgt.split('-')[1] : '';
+    let label = `${bookName(e.b)} ${e.c}:${e.v}`; let ev = e.v, ec = e.c;
+    if(end){ if(end.includes('.')){ const [c2,v2] = end.split('.').map(Number); label += `–${c2}:${v2}`; } else { label += `-${end}`; ev = +end; } }
+    const texts = []; for(let v=e.v; v<=Math.min(ev, e.v+2); v++) texts.push(bibleText(e.b, ec, v));
+    const more = ev > e.v+2 ? ` (… đến câu ${ev})` : '';
+    const t = texts.filter(Boolean).join(' ');
+    return { ref: label, note: (t ? `“${t}”${more} ` : '') + `— nối với câu ${uniq(e.from).join(', ')}` + ((e.b<39)!==ot ? (ot ? ' · Tân Ước' : ' · Cựu Ước') : ''), testament: e.b<39?'OT':'NT' };
+  });
+}
+
+function enrich(map, ref, verses, chars){
+  if(!verses.length) return;
+  const all = verses.map(v=>v.flat).join(' ');
+  const rep = findRepeats(verses);
+  const kw = map.keywords || [];
+  // 1. bối cảnh
+  const ctx = buildContext(ref, verses);
+  if(ctx){ map.context = Object.assign({}, map.context||{}, ctx); }
+  // 2. tiếng vọng
+  if(!has(map.echoes)) map.echoes = buildEchoes(ref, verses);
+  // 3. hành động của Đức Chúa Trời và con người
+  const godActs = actionsOf(verses, DIV_RE);
+  const divNames = chars.filter(c=>/Chúa|Giê-hô-va|Jêsus|Thánh Linh|Đấng|God|LORD|Jesus/.test(c.name));
+  const humans = chars.filter(c=>!divNames.includes(c));
+  const humanActs = humans.length ? actionsOf(verses, new RegExp('('+humans.slice(0,6).map(h=>h.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\s+(?:lại\\s+|bèn\\s+|cũng\\s+|đã\\s+|liền\\s+)?([\\p{Ll}]+(?:\\s[\\p{Ll}]+){0,2})','giu')) : [];
+  const fmtActs = (acts, n) => acts.slice(0,n).map(a=>`${a.verb} (${a.refs.join(', ')})`).join('; ');
+  const imperatives = verses.filter(v=>/(^|[\s:;,“])(hãy|chớ|phải|đừng|let|do not)\s/i.test(v.flat));
+  const emo = emotions(verses).filter(e=>e.hits.length);
+  const speeches = (map.dialogue && map.dialogue.speeches) || [];
+  const topKw = kw[0];
+  const actor = divNames[0] ? divNames[0].name : (humans[0] ? humans[0].name : '');
+  // 4. ý chính (một câu rút từ bản văn)
+  if(!map.bigIdea){
+    const acts = (divNames[0] ? godActs : humanActs).slice(0,3).map(a=>a.verb);
+    let s1 = actor ? `${actor}${acts.length?' '+acts.join(', '):''}` : (BD.lang==='en'?'This passage':'Đoạn này');
+    let s2 = rep.refrain ? `điệp khúc “${rep.refrain.text}…” lặp lại ${rep.refrain.idx.length} lần` : topKw ? `từ khóa “${topKw.word}” lặp lại ${topKw.count} lần` : '';
+    map.bigIdea = `${s1}${s2?'; '+s2:''}. (Câu ý chính rút từ chủ thể, hành động và từ lặp lại trong bản văn; hãy chỉnh lại bằng lời của Mục sư.)`;
+  }
+  // 5. nói rõ / im lặng
+  if(!map.gaps || (!map.gaps.said && !map.gaps.silent)){
+    const said = [];
+    if(rep.refrain) said.push(`Điệp khúc “${rep.refrain.text}…” (${rep.refrain.idx.length} lần: ${rep.refrain.idx.map(i=>vref(verses[i])).join(', ')}).`);
+    if(kw.length) said.push(`Từ được nhấn mạnh: ${kw.slice(0,4).map(k=>`“${k.word}” ×${k.count}`).join(', ')}.`);
+    if(godActs.length) said.push(`Việc Đức Chúa Trời làm được nói thẳng: ${fmtActs(godActs,5)}.`);
+    if(speeches.length) said.push(`${speeches.length} lời nói trực tiếp, nhiều nhất của ${Object.entries(map.dialogue.bySpeaker||{}).sort((a,b)=>b[1]-a[1]).map(x=>x[0])[0]||'nhân vật'}.`);
+    if(has(map.narratorAsides)) said.push(`Người kể giải thích trực tiếp ở câu ${map.narratorAsides.map(a=>a.ref).join(', ')}.`);
+    if(imperatives.length) said.push(`Mệnh lệnh trực tiếp ở câu ${imperatives.map(vref).join(', ')}.`);
+    const silent = [];
+    if(!emo.length) silent.push('Bản văn không nói cảm xúc hay suy nghĩ bên trong của nhân vật.');
+    if(!/\b(vì|bởi|để|hầu cho|bởi chưng|vì chưng|because|for|that)\b/i.test(all)) silent.push('Bản văn không giải thích lý do hay động cơ.');
+    const quiet = (map.characters||[]).filter(c=>c.speaks===0 && !/Đức Chúa Trời|Giê-hô-va|Jêsus/.test(c.name)).map(c=>c.name);
+    if(quiet.length && speeches.length) silent.push(`Có mặt nhưng không nói lời nào: ${quiet.slice(0,5).join(', ')}.`);
+    if(!has(map.places)) silent.push('Không nêu địa điểm cụ thể.');
+    if(!has(map.times)) silent.push('Không nêu thời gian cụ thể.');
+    if(!divNames.length) silent.push('Không nhắc danh Đức Chúa Trời trực tiếp: hãy hỏi Ngài đang hành động kín giấu thế nào.');
+    if(!speeches.length && ['narrative','discourse'].includes(map.genre)) silent.push('Không có lời nói trực tiếp: người kể chỉ thuật lại.');
+    silent.push('Đừng lấp các khoảng trống này bằng tưởng tượng; hãy hỏi vì sao người kể chọn im lặng (Alter ch.6).');
+    map.gaps = { said: said.join(' '), silent: silent.join(' ') };
+  }
+  // 6. thông điệp thần học
+  if(!map.theology){
+    const bi = bookIndex(ref); const C = bi>=0 && BD.BOOKCTX ? BD.BOOKCTX[bi] : null;
+    const god = godActs.length ? `${divNames[0]?divNames[0].name:'Đức Chúa Trời'} được nhắc ${divNames.reduce((s,c)=>s+c.count,0)} lần. Ngài ${fmtActs(godActs,6)}.` : (divNames.length ? `${divNames.map(d=>`${d.name} (${d.count} lần)`).join(', ')} được nhắc trong đoạn.` : 'Đoạn này không nhắc danh Chúa trực tiếp; Ngài hành động qua hoàn cảnh và con người.');
+    const narrG = ['narrative','discourse'].includes(map.genre);
+    const humQuote = humans.slice(0,2).map(h => { const v = verses.find(x=>h.refs.includes(vref(x))); return v ? `${h.name} (${h.refs.join(', ')}): “${v.flat}” (${vref(v)})` : ''; }).filter(Boolean).join(' ');
+    const hum = humQuote && narrG ? humQuote : humanActs.length ? `${humans.slice(0,3).map(h=>h.name).join(', ')}: ${fmtActs(humanActs,5)}.` : humans.length ? `Con người trong đoạn: ${humans.slice(0,5).map(h=>h.name).join(', ')}.` : imperatives.length ? `Người đọc được kêu gọi: ${imperatives.slice(0,3).map(v=>`${vref(v)} “${v.flat}”`).join(' ')}` : 'Con người là người nghe và đáp ứng lời Chúa trong đoạn này.';
+    let principle = '';
+    const keyVerse = kw.length ? verses.map(v=>({ v, n: kw.slice(0,5).reduce((a,k)=>a+((k.refs||[]).includes(vref(v))?1:0),0) })).sort((a,b)=>b.n-a.n || b.v.flat.length-a.v.flat.length)[0].v : null;
+    if(narrG && keyVerse) principle = `Câu then chốt (chứa nhiều từ khóa nhất): ${vref(keyVerse)} “${keyVerse.flat}”. ${rep.refrain ? `Điệp khúc “${rep.refrain.text}…” cho thấy trật tự Chúa đặt để. ` : ''}Nguyên tắc của đoạn nên được phát biểu quanh câu này.`;
+    else if(imperatives.length) principle = `Bản văn đòi hỏi: ${imperatives.slice(0,2).map(v=>`“${v.flat}” (${vref(v)})`).join(' ')}`;
+    else if(rep.refrain) principle = `Nhịp lặp lại “${rep.refrain.text}…” cho thấy trật tự và mục đích Chúa đặt để; nguyên tắc được rút ra từ chính điệp khúc này.`;
+    else if(topKw) principle = `Điều bản văn nhấn mạnh nhất là “${topKw.word}” (${topKw.count} lần, câu ${topKw.refs.join(', ')}). Nguyên tắc nên được phát biểu quanh từ này.`;
+    const nt = (map.echoes||[]).filter(e=>bi<39 ? e.testament==='NT' : e.testament==='OT').slice(0,2).map(e=>e.ref);
+    const redemptive = (C ? C[4] : '') + (nt.length ? ` Đoạn này được nối với ${nt.join(', ')}.` : '');
+    map.theology = { god, humanity: hum, principle, redemptive };
+  }
+  // 7. kỹ thuật: luôn có ít nhất phép lặp từ khóa
+  map.techniques = map.techniques || [];
+  if(!map.techniques.length && topKw) map.techniques.push({ name:'Lặp từ khóa (Leitwort)', ref: topKw.refs.join(', '), note:`“${topKw.word}” lặp ${topKw.count} lần. Bar-Efrat ch.5: từ lặp lại dẫn người đọc đến ý chính.` });
+  if(rep.refrain && !map.techniques.some(t=>/Điệp khúc/.test(t.name))) map.techniques.push({ name:'Điệp khúc (refrain)', ref: rep.refrain.idx.map(i=>vref(verses[i])).join(', '), note:`“${rep.refrain.text}…” lặp lại ${rep.refrain.idx.length} lần.` });
+  // 8. bảng phân cảnh: điền xung đột, không khí, ý nghĩa
+  (map.scenes||[]).forEach(sc => {
+    const vs = verses.filter(v => sc.range && inRange(vref(v), sc.range));
+    const t = low(vs.map(v=>v.flat).join(' '));
+    if(!sc.conflict){ const hits = CONFLICT.filter(w=>hasWord(t,w)); sc.conflict = hits.length ? `Dấu hiệu căng thẳng: ${hits.slice(0,4).join(', ')}` : 'Không có xung đột rõ; bản văn tiến triển theo trật tự.'; }
+    if(!sc.emotion){ const e = emotions(vs).flatMap(x=>x.hits.map(h=>h.emo)); sc.emotion = e.length ? uniq(e).join(', ') : 'Trang nghiêm, điềm tĩnh'; }
+    if(!sc.theology){ const ga = actionsOf(vs, DIV_RE).slice(0,3).map(a=>a.verb); sc.theology = ga.length ? `Đức Chúa Trời ${ga.join(', ')}` : (sc.characters && sc.characters.length ? `Hành động của ${sc.characters.slice(0,2).join(', ')}` : 'Xem câu then chốt của cảnh'); }
+  });
+}
+function inRange(r, range){
+  const [c,v] = r.includes(':') ? r.split(':').map(Number) : [0, +r];
+  const m = String(range).match(/^(?:(\d+):)?(\d+)(?:[-–](?:(\d+):)?(\d+))?$/); if(!m) return false;
+  const c1 = m[1]?+m[1]:c, v1=+m[2], c2 = m[3]?+m[3]:c1, v2 = m[4]?+m[4]:v1;
+  const k = c*1000+v; return k >= c1*1000+v1 && k <= c2*1000+v2;
+}
+const has = a => Array.isArray(a) ? a.length>0 : !!a;
+
 BD.analyze = analyze;
 
 
@@ -398,7 +562,7 @@ function analyzeNarrative(verses, chars){
     if(f){ segs.splice(0,1,[0,f-1],[f,segs[0][1]]); }
   }
   const allText = low(verses.map(v=>v.flat).join(' '));
-  const conflictHits = CONFLICT.reduce((a,w)=>a+countOf(allText,w),0);
+  const conflictHits = CONFLICT.filter(w=>hasWord(allText,w)).length;
   const pattern = byRefrain || conflictHits < 2;
   const intensity = verses.map(v => {
     const t = low(v.flat); let s = 0;
