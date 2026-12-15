@@ -203,3 +203,9 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;font-size:6.1pt;li
 .scn .card .n{font-size:9pt}.scn .card .vv{font-size:6pt}.scn .card .t{font-size:7.2pt}
 .mast2 .kicker{margin-bottom:1mm}
 .grid{align-items:start}
+
+/* khung tự điền: không bao giờ bỏ trống phần nào */
+.panel.blank{background:repeating-linear-gradient(135deg,#fff 0 6px,#FBFAF6 6px 12px)}
+.hint{font-size:6.4pt;color:var(--mute);font-style:italic;margin:.8mm 0 .6mm;line-height:1.3}
+.lines i{display:block;height:5.2mm;border-bottom:.25mm dashed #B9C0CC}
+.sc td.fillin{background:repeating-linear-gradient(0deg,transparent 0 4.6mm,#D5DAE2 4.6mm 4.85mm);min-height:9mm;height:9mm}

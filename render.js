@@ -11,7 +11,7 @@ const panel = (cls, inner) => `<section class="panel ${cls}">${inner}</section>`
 function mast(m, g, page){
   const G = BD.GENRES[g];
   const geo = `<svg class="geo" viewBox="0 0 800 120" preserveAspectRatio="none"><defs><linearGradient id="mg" x1="0" x2="1"><stop offset="0" stop-color="${G.color}"/><stop offset="1" stop-color="#1B365D"/></linearGradient></defs><rect width="800" height="120" fill="url(#mg)"/><g stroke="#C8922E" stroke-opacity=".22" fill="none">${Array.from({length:9},(_,i)=>`<circle cx="${700}" cy="${60}" r="${18+i*16}"/>`).join('')}</g></svg>`;
-  if(page>1) return `<header class="mast mast2">${geo}<div class="in"><div><div class="kicker">Bản đồ thể loại văn · ${esc(m.ref)} · trang ${page}</div><h1>${esc(m.title||m.ref)}: <span>${page===2?'cấu trúc và kỹ thuật':'thông điệp và cách giảng dạy'}</span></h1></div></div></header>`;
+  if(page!==1) return `<header class="mast mast2">${geo}<div class="in"><div><div class="kicker">Bản đồ thể loại văn · ${esc(m.ref)} · trang <span class="pgno">${page}</span></div><h1>${esc(m.title||m.ref)}: <span>${page===2?'cấu trúc và kỹ thuật':page==='+'?'tiếp theo':'thông điệp và cách giảng dạy'}</span></h1></div></div></header>`;
   return `<header class="mast">${geo}<div class="in"><div>
     <div class="kicker">Bản đồ thể loại văn · ${esc(m.ref)} · Kinh Thánh 1926</div>
     <h1>${esc(m.title || m.ref)}</h1>
@@ -29,7 +29,7 @@ function genrePanel(m){
   return panel('s4 c-navy', `${ph('Thể loại','rộng → hẹp')}
     ${m.confidence!=null?`<div class="conf"><span class="p">${m.confidence}%</span><span class="note">độ chắc chắn của máy<br>${esc(BD.GENRES[g].vi)}${m.subtype?' · '+esc(m.subtype):''}</span></div>`:''}
     <div class="gl">${rows}</div>
-    ${has(m.genreEvidence)?`<ul class="ev" style="margin-top:1.2mm">${m.genreEvidence.slice(0,6).map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}
+    ${has(m.genreEvidence)?`<ul class="ev" style="margin-top:1.2mm">${m.genreEvidence.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}
     ${m.genreNote?`<p class="note" style="color:var(--red);margin-top:.8mm">${esc(m.genreNote)}</p>`:''}
     ${ladder}`);
 }
@@ -87,7 +87,7 @@ function poemSide(m){
   const parts = [];
   if(m.psalmType) parts.push(`<div class="bk" style="border-left-color:var(--teal)"><span class="r">Loại thơ</span><h4>${esc(m.psalmType)}</h4>${esc(m.psalmBasis||'')}</div>`);
   if(has(m.imagery)) parts.push(`<div class="bk" style="border-left-color:var(--green)"><span class="r">Hình ảnh</span>${m.imagery.map(i=>`<div style="margin-top:.5mm"><b>${esc(i.image)}</b> <span class="v">${esc(i.ref)}</span>: ${esc(i.meaning)}</div>`).join('')}</div>`);
-  if(has(m.contrasts)) parts.push(`<div class="bk" style="border-left-color:var(--red)"><span class="r">Tương phản</span>${m.contrasts.slice(0,4).map(c=>`<div style="margin-top:.5mm"><span class="v">${esc(c.ref)}</span> ${esc(c.a)} <b style="color:var(--red)">↔</b> ${esc(c.b)}</div>`).join('')}</div>`);
+  if(has(m.contrasts)) parts.push(`<div class="bk" style="border-left-color:var(--red)"><span class="r">Tương phản</span>${m.contrasts.map(c=>`<div style="margin-top:.5mm"><span class="v">${esc(c.ref)}</span> ${esc(c.a)} <b style="color:var(--red)">↔</b> ${esc(c.b)}</div>`).join('')}</div>`);
   if(has(m.voice)){ const segs=[]; m.voice.forEach(v=>{ const l=segs[segs.length-1]; if(l&&l.v===v.v) l.to=v.ref; else segs.push({v:v.v,from:v.ref,to:v.ref}); });
     parts.push(`<div class="bk" style="border-left-color:var(--plum)"><span class="r">Giọng nói – ai nói với ai</span>${segs.map(s=>`<div style="margin-top:.4mm"><span class="v">${esc(s.from===s.to?s.from:s.from+'–'+String(s.to).split(':').pop())}</span> ${esc(s.v)}</div>`).join('')}</div>`); }
   return panel('s4 c-green', `${ph('Loại thơ · hình ảnh · giọng')}<div class="blk">${parts.join('')}</div>`);
@@ -158,35 +158,35 @@ function relationSvg(m){
 function charPanel(m){
   const C = m.characters||[]; if(!C.length) return '';
   const svg = ['narrative','discourse'].includes(m.genre) ? relationSvg(m) : '';
-  const list = `<div class="blk" style="margin-top:1mm">${C.slice(0,8).map(c=>`<div style="font-size:6.4pt;line-height:1.3"><b style="color:var(--navy)">${esc(c.name)}</b>${c.role?` · ${esc(c.role)}`:''}${c.note?` <span class="note">${esc(c.note)}</span>`:''}</div>`).join('')}</div>`;
+  const list = `<div class="blk" style="margin-top:1mm">${C.map(c=>`<div style="font-size:6.4pt;line-height:1.3"><b style="color:var(--navy)">${esc(c.name)}</b>${c.role?` · ${esc(c.role)}`:''}${c.note?` <span class="note">${esc(c.note)}</span>`:''}</div>`).join('')}</div>`;
   return panel('s6 c-plum', `${ph(m.genre==='narrative'?'Quan hệ nhân vật':'Nhân vật / người được nói đến')}${auto(m)}${svg}${list}`);
 }
 function keywordPanel(m){
   const K = m.keywords||[]; if(!K.length) return '';
   const all = (m.verses||[]).map(v=>v.ref);
   return panel('s6 c-red', `${ph('Từ khóa lặp lại', 'Leitwort · Bar-Efrat ch.5')}${auto(m)}
-    <table class="kw">${K.slice(0,8).map(k=>`<tr><td class="w">${esc(k.word)}</td><td class="n">${k.count}</td><td>${all.length&&all.length<=40?`<div class="dots">${all.map(r=>`<i class="${(k.refs||[]).includes(r)?'on':''}">${esc(String(r).split(':').pop())}</i>`).join('')}</div>`:esc((k.refs||[]).join(', '))}${k.note?`<div class="note">${esc(k.note)}</div>`:''}</td></tr>`).join('')}</table>`);
+    <table class="kw">${K.slice(0,12).map(k=>`<tr><td class="w">${esc(k.word)}</td><td class="n">${k.count}</td><td>${all.length&&all.length<=40?`<div class="dots">${all.map(r=>`<i class="${(k.refs||[]).includes(r)?'on':''}">${esc(String(r).split(':').pop())}</i>`).join('')}</div>`:esc((k.refs||[]).join(', '))}${k.note?`<div class="note">${esc(k.note)}</div>`:''}</td></tr>`).join('')}</table>`);
 }
 function sceneTable(m){
-  const S = m.scenes||[]; if(!S.length || m.source==='offline' && !S.some(s=>s.conflict)) return '';
+  const S = m.scenes||[]; if(!S.length) return '';
   const ci = m.climaxIndex;
   return panel('s12 c-navy', `${ph('Phân cảnh kịch tính', 'sự kiện · xung đột · không khí · ý nghĩa')}
     <table class="sc"><tr><th>#</th><th>Câu</th><th>Sự kiện chính (theo bản văn)</th><th>Xung đột · căng thẳng</th><th>Không khí</th><th>Ý nghĩa thần học</th></tr>
-    ${S.map((s,i)=>`<tr class="${i===ci?'peak':''}"><td>${s.n||i+1}</td><td class="vs">${esc(s.range)}</td><td>${esc(s.event)}</td><td>${esc(s.conflict||'')} <span class="tens" style="width:${(s.tension||0)*1.2}mm"></span></td><td>${esc(s.emotion||'')}</td><td>${esc(s.theology||'')}</td></tr>`).join('')}</table>`);
+    ${S.map((s,i)=>`<tr class="${i===ci?'peak':''}"><td>${s.n||i+1}</td><td class="vs">${esc(s.range)}</td><td>${esc(s.event)}</td><td class="${s.conflict?'':'fillin'}">${esc(s.conflict||'')} <span class="tens" style="width:${(s.tension||0)*1.2}mm"></span></td><td class="${s.emotion?'':'fillin'}">${esc(s.emotion||'')}</td><td class="${s.theology?'':'fillin'}">${esc(s.theology||'')}</td></tr>`).join('')}</table>`);
 }
 function dialoguePanel(m){
   const D = m.dialogue; if(!D || !has(D.speeches)) return '';
   return panel('s6 c-gold', `${ph('Đối thoại', `${D.speeches.length} lời nói · ${Math.round((D.ratio||0)*100)}% bản văn`)}${auto(m)}
-    <div class="flow">${D.speeches.slice(0,10).map(s=>`<div class="fl" style="grid-template-columns:9mm 24mm 1fr"><span class="r">${esc(s.ref)}</span><span class="m">${esc(s.speaker)}</span><span class="q">“${esc(s.quote)}”</span></div>`).join('')}</div>
+    <div class="flow">${D.speeches.map(s=>`<div class="fl" style="grid-template-columns:9mm 24mm 1fr"><span class="r">${esc(s.ref)}</span><span class="m">${esc(s.speaker)}</span><span class="q">“${esc(s.quote)}”</span></div>`).join('')}</div>
     <p class="note" style="margin-top:1mm">Ai nói, ai im lặng? Lời đầu tiên của nhân vật thường bày tỏ con người họ (Alter ch.4).</p>`);
 }
 function techPanel(m){
   const T = m.techniques||[]; if(!T.length) return '';
-  return panel('s6 c-plum', `${ph('Kỹ thuật văn chương')}${auto(m)}<div class="tech">${T.slice(0,8).map(t=>`<div class="tk"><h4>${esc(t.name)} ${t.ref?`<span class="v">${esc(t.ref)}</span>`:''}</h4>${esc(t.note)}</div>`).join('')}</div>`);
+  return panel('s6 c-plum', `${ph('Kỹ thuật văn chương')}${auto(m)}<div class="tech">${T.map(t=>`<div class="tk"><h4>${esc(t.name)} ${t.ref?`<span class="v">${esc(t.ref)}</span>`:''}</h4>${esc(t.note)}</div>`).join('')}</div>`);
 }
 function echoPanel(m){
   const E = m.echoes||[]; if(!E.length) return '';
-  return panel('s6 c-green', `${ph('Tiếng vọng trong Kinh Thánh', 'liên văn bản')}<div class="echo">${E.slice(0,7).map(e=>`<div class="ec"><span class="r">${esc(e.ref)}</span><div>${esc(e.note)}</div></div>`).join('')}</div>`);
+  return panel('s6 c-green', `${ph('Tiếng vọng trong Kinh Thánh', 'liên văn bản')}<div class="echo">${E.map(e=>`<div class="ec"><span class="r">${esc(e.ref)}</span><div>${esc(e.note)}</div></div>`).join('')}</div>`);
 }
 function gapsPanel(m){
   const g = m.gaps; if(!g || (!g.said && !g.silent)) return '';
@@ -209,12 +209,29 @@ function methodPanel(m){
 function foot(m, p){
   const M = m.method||BD.methodFor(m.genre, m.lang);
   const src = has(m.sources) ? m.sources : M.sources;
-  return `<footer class="foot"><span><b>Bản đồ thể loại văn · ${esc(m.ref)}</b> · Nguồn: ${esc(src.join(' · '))}</span><span>${m.source==='ai'?'Phân tích: AI + tài liệu dự án':'Phân tích tự động offline'} · Trang ${p}</span></footer>`;
+  return `<footer class="foot"><span><b>Bản đồ thể loại văn · ${esc(m.ref)}</b> · Nguồn: ${esc(src.join(' · '))}</span><span>${m.source==='ai'?'Phân tích: AI + tài liệu dự án':'Phân tích tự động offline'} · Trang <span class="pgno">${p}</span></span></footer>`;
 }
 
-/* ---------- ráp hai trang ---------- */
+/* ---------- khung để trống cho người dùng tự ghi (không bao giờ bỏ phần nào) ---------- */
+const lines = n => `<div class="lines">${'<i></i>'.repeat(n)}</div>`;
+function blankPanel(cls, title, hint, n){ return panel(cls+' blank', `${ph(title,'tự điền')}<p class="hint">${esc(hint)}</p>${lines(n||4)}`); }
+const BLANK = {
+  main: m => blankPanel('s12 c-red', 'Diễn tiến của bản văn', 'Chia đoạn thành các đơn vị nhỏ. Ghi câu, ý chính và từ nối giữa các đơn vị.', 6),
+  structure: m => blankPanel('s6 c-navy', 'Cấu trúc', 'Bản văn được sắp xếp thế nào: tuyến tính, song song, khung bao hay đồng tâm? Ghi các đơn vị A, B, C…', 5),
+  chars: m => blankPanel('s6 c-plum', 'Nhân vật / người được nói đến', 'Ai có mặt? Ai nói, ai im lặng? Quan hệ giữa họ ra sao?', 5),
+  scenes: m => blankPanel('s12 c-navy', 'Phân cảnh', 'Mỗi cảnh: câu, sự kiện, xung đột, không khí, ý nghĩa thần học.', 5),
+  keywords: m => blankPanel('s6 c-red', 'Từ khóa lặp lại', 'Từ nào lặp lại nhiều lần? Lặp ở đâu và có thay đổi không?', 4),
+  dialogue: m => panel('s6 c-gold blank', `${ph('Đối thoại','tự điền')}<p class="hint">Đoạn này không có lời nói trực tiếp mà máy nhận ra. Vì sao người kể chỉ thuật lại mà không cho nhân vật nói?</p>${lines(3)}`),
+  tech: m => blankPanel('s6 c-plum', 'Kỹ thuật văn chương', 'Lặp lại, tương phản, điệp khúc, chơi chữ, chi tiết bất ngờ… Ghi câu và tác dụng.', 4),
+  echoes: m => blankPanel('s6 c-green', 'Tiếng vọng trong Kinh Thánh', 'Tìm 3 chỗ khác trong Kinh Thánh nói cùng chủ đề hoặc dùng cùng hình ảnh. Ghi câu và điểm giống nhau.', 4),
+  gaps: m => panel('s12 c-navy blank', `${ph('Bản văn nói rõ · bản văn im lặng','tự điền')}<div class="gaps"><div><h4>Bản văn nói rõ</h4><p class="hint">Điều gì được nói thẳng, nhấn mạnh hoặc lặp lại?</p>${lines(3)}</div><div><h4>Bản văn im lặng (khoảng trống)</h4><p class="hint">Điều gì không được kể? Đừng lấp bằng tưởng tượng (Alter ch.6).</p>${lines(3)}</div></div>`),
+  theology: m => panel('s12 c-gold blank', `${ph('Thông điệp thần học','tự điền')}<div class="big" style="font-style:normal;font-family:inherit;font-size:6.8pt">Ý chính của đoạn (một câu): ${lines(1)}</div><div class="theo four"><div class="th t1"><h4>Về Đức Chúa Trời</h4>${lines(3)}</div><div class="th t2"><h4>Về con người</h4>${lines(3)}</div><div class="th t3"><h4>Nguyên tắc</h4>${lines(3)}</div><div class="th t4"><h4>Trong chương trình cứu chuộc</h4>${lines(3)}</div></div>`),
+};
+/* ---------- ráp các trang ---------- */
 BD.render = function(m){
   const g = m.genre;
+  const report = [];
+  const need = (title, html, blank) => { report.push({ title, filled: !!html }); return html || blank(m); };
   let main = '';
   if(g==='narrative'||g==='discourse') main = plotPanel(m);
   if(g==='poetry') main = poemPanel(m) + poemSide(m);
@@ -224,30 +241,47 @@ BD.render = function(m){
   if(g==='epistle') main = epistlePanel(m);
   if(g==='law') main = lawPanel(m);
   if(!main && has(m.scenes)) main = plotPanel(m);
-  const p1 = `<div class="page">${mast(m,g,1)}${m.source==='offline'?`<div class="offnote">${esc(m.offlineNote)}</div>`:''}<div class="grid">${genrePanel(m)}${ideaPanel(m)}${main}${lensPanel(m)}</div>${foot(m,1)}</div>`;
   const narr = ['narrative','discourse'].includes(g);
-  const body2 = `${structurePanel(m)}${narr?charPanel(m):keywordPanel(m)}${sceneTable(m)}${narr?keywordPanel(m)+dialoguePanel(m):''}${techPanel(m)}${echoPanel(m)}`;
-  const body3 = `${gapsPanel(m)}${theologyPanel(m)}${methodPanel(m)}`;
-  // bản AI dài hơn: tách thành 3 trang để mỗi trang vừa khổ A4
-  if(m.source !== 'offline'){
-    const p2 = `<div class="page">${mast(m,g,2)}<div class="grid">${body2}</div>${foot(m,2)}</div>`;
-    const p3 = `<div class="page">${mast(m,g,3)}<div class="grid">${body3}</div>${foot(m,3)}</div>`;
-    return `<div class="sheet">${p1}${p2}${p3}</div>`;
-  }
-  const p2 = `<div class="page">${mast(m,g,2)}<div class="grid">${body2}${body3}</div>${foot(m,2)}</div>`;
-  return `<div class="sheet">${p1}${p2}</div>`;
+  const p1body = need('Thể loại', genrePanel(m)) + need('Ý chính và bố cục', ideaPanel(m)) + need('Sơ đồ chính', main, BLANK.main) + need('Bốn lăng kính đọc', lensPanel(m), BLANK.tech);
+  const body2 = need('Cấu trúc', structurePanel(m), BLANK.structure)
+    + (narr ? need('Nhân vật', charPanel(m), BLANK.chars) : need('Từ khóa', keywordPanel(m), BLANK.keywords))
+    + (narr ? need('Phân cảnh', sceneTable(m), BLANK.scenes) + need('Từ khóa', keywordPanel(m), BLANK.keywords) + need('Đối thoại', dialoguePanel(m), BLANK.dialogue) : '')
+    + need('Kỹ thuật văn chương', techPanel(m), BLANK.tech) + need('Tiếng vọng', echoPanel(m), BLANK.echoes);
+  const body3 = need('Nói rõ · im lặng', gapsPanel(m), BLANK.gaps) + need('Thông điệp thần học', theologyPanel(m), BLANK.theology) + need('Phương pháp đọc', methodPanel(m));
+  m._report = report; BD._lastMap = m;
+  const p1 = `<div class="page">${mast(m,g,1)}${m.source==='offline'?`<div class="offnote">${esc(m.offlineNote)}</div>`:''}<div class="grid">${p1body}</div>${foot(m,1)}</div>`;
+  const p2 = `<div class="page">${mast(m,g,2)}<div class="grid">${body2}</div>${foot(m,2)}</div>`;
+  const p3 = `<div class="page">${mast(m,g,3)}<div class="grid">${body3}</div>${foot(m,3)}</div>`;
+  return `<div class="sheet">${p1}${p2}${p3}</div>`;
 };
+/* trang nối tiếp khi một trang quá đầy */
+BD.contPage = function(){ const m = BD._lastMap; return `<div class="page">${mast(m,m.genre,'+')}<div class="grid"></div>${foot(m,'+')}</div>`; };
 })();
 /* Thu nhỏ nội dung trang nếu vượt khổ A4 (297mm), để khi in mỗi trang vừa một tờ. */
 BD.fitPages = function(root){
-  const A4 = 297 * 96 / 25.4;
-  root.querySelectorAll('.page').forEach(p => {
-    const g = p.querySelector('.grid'); if(!g) return;
-    g.style.zoom = 1; g.style.width = '';
-    if(p.scrollHeight - A4 <= 1) return;
-    // tìm mức thu nhỏ lớn nhất mà trang vẫn vừa khổ A4
-    let lo = .6, hi = 1;
-    for(let k=0;k<8;k++){ const mid = (lo+hi)/2; g.style.zoom = mid; if(p.scrollHeight - A4 <= 1) lo = mid; else hi = mid; }
+  const A4 = 297 * 96 / 25.4, MINZ = .86;
+  // gộp lại các trang nối tiếp cũ (khi tính lại, ví dụ lúc in)
+  root.querySelectorAll('.page.cont').forEach(pc => { const prev = pc.previousElementSibling; const g0 = prev && prev.querySelector('.grid'); if(g0) [...pc.querySelector('.grid').children].forEach(c=>g0.appendChild(c)); pc.remove(); });
+  const fits = (p, g, z) => { g.style.zoom = z; return p.scrollHeight - A4 <= 1; };
+  for(let idx=0; idx < root.querySelectorAll('.page').length; idx++){
+    const p = root.querySelectorAll('.page')[idx]; const g = p.querySelector('.grid'); if(!g) continue;
+    g.style.width = '';
+    if(fits(p,g,1)) continue;
+    if(!fits(p,g,MINZ) && g.children.length > 1){
+      // chuyển bớt khung cuối sang một trang mới, không cắt bỏ phần nào
+      const moved = [];
+      while(g.children.length > 1 && !fits(p,g,MINZ)){ moved.unshift(g.lastElementChild); g.lastElementChild.remove(); }
+      if(moved.length){
+        const tmp = document.createElement('div'); tmp.innerHTML = BD.contPage(); const np = tmp.firstElementChild; np.classList.add('cont');
+        if(BD._lastMap && BD._lastMap.lang==='en' && BD.translateDom) BD.translateDom(np);
+        moved.forEach(c => np.querySelector('.grid').appendChild(c));
+        p.after(np);
+      }
+    }
+    // thu nhỏ vừa đủ (không dưới MINZ, trừ khi một khung đơn lẻ quá dài)
+    let lo = fits(p,g,MINZ) ? MINZ : .5, hi = 1;
+    for(let k=0;k<8;k++){ const mid=(lo+hi)/2; if(fits(p,g,mid)) lo=mid; else hi=mid; }
     g.style.zoom = lo;
-  });
+  }
+  root.querySelectorAll('.page').forEach((p,i) => p.querySelectorAll('.pgno').forEach(e => e.textContent = i+1));
 };

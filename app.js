@@ -75,12 +75,17 @@ function show(map){
   current = map;
   $('sheetHost').innerHTML = BD.render(map);
   if(map.lang==='en') BD.translateDom($('sheetHost'));
-  const refit = () => { BD.fitPages($('sheetHost')); fit(); };
-  refit(); document.fonts && document.fonts.ready.then(refit);
   $('inputPane').hidden = true; $('outPane').hidden = false;
   const G = BD.GENRES[map.genre];
   const en = map.lang==='en';
-  $('outInfo').textContent = `${map.ref} · ${G.icon} ${en?G.en:G.vi} · ${map.source==='ai'?(en?'full scholarly map':'bản học thuật đầy đủ'):(en?'automatic outline':'bản khung tự động')}`;
+  const info = () => {
+    const rep = map._report || []; const blanks = rep.filter(r=>!r.filled).length;
+    const pages = $('sheetHost').querySelectorAll('.page').length;
+    const done = en ? `✓ all ${rep.length} sections · ${pages} pages${blanks?` · ${blanks} left for you to fill in`:''}` : `✓ đủ ${rep.length}/${rep.length} phần · ${pages} trang${blanks?` · ${blanks} phần có chỗ để tự ghi`:''}`;
+    $('outInfo').textContent = `${map.ref} · ${G.icon} ${en?G.en:G.vi} · ${map.source==='ai'?(en?'full scholarly map':'bản học thuật đầy đủ'):(en?'automatic outline':'bản khung tự động')} · ${done}`;
+  };
+  const refit = () => { BD.fitPages($('sheetHost')); fit(); info(); };
+  refit(); document.fonts && document.fonts.ready.then(refit);
   scrollTo(0,0); requestAnimationFrame(fit); setTimeout(fit, 300);
   document.fonts && document.fonts.ready.then(fit);
 }
