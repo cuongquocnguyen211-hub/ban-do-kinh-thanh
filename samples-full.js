@@ -1,7 +1,7 @@
 /* Hai bản đồ mẫu đầy đủ, soạn theo hai mẫu PDF của dự án (Thi Thiên 1, Ma-thi-ơ 17:1-13). */
 window.BD_FULL_SAMPLES = [
 {
- id:'mau-mat17', source:'ai', sample:true, ref:'Ma-thi-ơ 17:1-13', range:'17:1-13', genre:'narrative', subtype:'Tường thuật Phúc Âm · câu chuyện mặc khải', confidence:98,
+ id:'mau-mat17', lang:'vi', source:'ai', sample:true, ref:'Ma-thi-ơ 17:1-13', range:'17:1-13', genre:'narrative', subtype:'Tường thuật Phúc Âm · câu chuyện mặc khải', confidence:98,
  title:'Sự hóa hình trên núi cao', subtitle:'Lên núi, trên đỉnh, xuống núi: cấu trúc, diễn biến, nhân vật, cảm xúc và thông điệp',
  bigIdea:'Đức Chúa Trời xác nhận Jêsus là Con vinh hiển và truyền phải nghe Ngài, kể cả khi Ngài nói về con đường khổ nạn.',
  genreEvidence:['Người kể ngôi thứ ba, chuỗi hành động nối bằng “bèn”, “đang khi”','Có thời gian (“khỏi sáu ngày”), nơi chốn (núi cao), nhân vật','Đối thoại dẫn bằng “rằng:” (c.4, 5, 7, 9, 10, 11, 12)','Cốt truyện có cao trào ở tiếng phán từ mây (c.5)'],
@@ -41,7 +41,7 @@ window.BD_FULL_SAMPLES = [
  created:'2026-12-14T12:00:00Z'
 },
 {
- id:'mau-thi1', source:'ai', sample:true, ref:'Thi Thiên 1', range:'1:1-6', genre:'poetry', subtype:'Thi thiên khôn ngoan · cửa vào cả sách', confidence:98,
+ id:'mau-thi1', lang:'vi', source:'ai', sample:true, ref:'Thi Thiên 1', range:'1:1-6', genre:'poetry', subtype:'Thi thiên khôn ngoan · cửa vào cả sách', confidence:98,
  title:'Hai con đường', subtitle:'Thơ Hê-bơ-rơ · Thi thiên khôn ngoan · Cánh cửa mở vào cả sách Thi Thiên',
  bigIdea:'Phước thật đến từ việc vui thích và suy gẫm lời Chúa; đường ấy được Chúa biết, còn đường kẻ ác tự tan biến.',
  genreEvidence:['Không có cốt truyện, cảnh hay nhân vật hành động','Dòng ngắn, ghép đôi, giàu hình ảnh (cây, rơm rác, đường)','“Phước cho” và “hai con đường” là ngôn ngữ văn khôn ngoan'],

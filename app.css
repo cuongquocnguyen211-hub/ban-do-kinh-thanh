@@ -65,3 +65,9 @@ dialog .ghost{color:var(--navy);background:#F3F1EC}
 .step textarea{margin-top:8px;font-family:inherit;font-size:13px;min-height:0}
 #promptBox{font-size:11px;color:var(--mute)}
 .linkbtn{display:inline-block;text-decoration:none;margin-left:6px;background:#F3F1EC;color:var(--navy)}
+
+.pickbox{background:#F7F4EC;border:1.5px solid #E6DFCF;border-radius:12px;padding:4px 12px 12px;margin-bottom:6px}
+.picker{display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr auto;gap:8px}
+.picker select{width:100%}
+.lang b{color:var(--gold)}
+@media (max-width:640px){ .picker{grid-template-columns:1fr 1fr 1fr} .picker #pkBook{grid-column:1 / span 3} .picker button{grid-column:1 / span 3} }

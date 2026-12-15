@@ -17,36 +17,46 @@
 </head>
 <body>
 <header class="app-top">
-  <div class="brand"><span class="logo">✦</span><div><b>Bản Đồ Thể Loại Kinh Thánh</b><small>Nhận diện thể văn · vẽ bản đồ học thuật · dùng được khi không có mạng</small></div></div>
-  <div class="top-actions"><span id="net" class="net">…</span><button id="btnLib" class="ghost">📚 Thư viện</button><button id="btnSet" class="ghost">⚙︎</button></div>
+  <div class="brand"><span class="logo">✦</span><div><b data-i18n="title"></b><small data-i18n="tagline"></small></div></div>
+  <div class="top-actions"><span id="net" class="net">…</span><button id="btnLang" class="ghost lang">VI | EN</button><button id="btnLib" class="ghost" data-i18n="lib"></button><button id="btnSet" class="ghost">⚙︎</button></div>
 </header>
 
 <main class="app-main">
   <section class="app-input" id="inputPane">
-    <label>Tham chiếu <small>(ví dụ: Ma-thi-ơ 17:1-13, Thi Thiên 1, Rô-ma 8:1-11)</small></label>
-    <input id="ref" placeholder="Sách chương:câu-câu" autocomplete="off">
-    <label>Bản văn Kinh Thánh <small>(dán cả số câu; mỗi dòng thơ một dòng nếu có)</small></label>
-    <textarea id="text" rows="9" placeholder="1 Phước cho người nào chẳng theo mưu kế của kẻ dữ,&#10;Chẳng đứng trong đường tội nhân, …"></textarea>
+    <div class="pickbox">
+      <label><span data-i18n="pick"></span> <small data-i18n="pickNote"></small></label>
+      <div class="picker">
+        <select id="pkBook" aria-label="book"></select>
+        <select id="pkCh" aria-label="chapter"></select>
+        <input id="pkFrom" type="number" min="1" inputmode="numeric" data-i18n-ph="vfrom">
+        <input id="pkTo" type="number" min="1" inputmode="numeric" data-i18n-ph="vto">
+        <button id="btnFetch" class="primary" data-i18n="fetch"></button>
+      </div>
+    </div>
+    <label><span data-i18n="ref"></span> <small data-i18n="refNote"></small></label>
+    <input id="ref" data-i18n-ph="refPh" autocomplete="off">
+    <label><span data-i18n="text"></span> <small data-i18n="textNote"></small></label>
+    <textarea id="text" rows="9"></textarea>
     <div class="row">
-      <label class="inline">Thể loại
-        <select id="genre"><option value="">Tự động nhận diện</option></select></label>
-      <span class="samples">Thử mẫu: <a href="#" data-sample="ps1">Thi Thiên 1</a> · <a href="#" data-sample="mat17">Ma-thi-ơ 17:1-13</a></span>
+      <label class="inline"><span data-i18n="genre"></span>
+        <select id="genre"><option value="" data-i18n="auto"></option></select></label>
+      <span class="samples"><span data-i18n="samples"></span> <a href="#" data-sample="ps1">Thi Thiên 1 / Psalm 1</a> · <a href="#" data-sample="mat17">Ma-thi-ơ 17:1-13 / Matthew 17:1-13</a></span>
     </div>
     <div class="row buttons">
-      <button id="btnOffline" class="primary">Vẽ bản đồ (không cần mạng)</button>
-      <button id="btnClaude" class="ai">✨ Bản học thuật đầy đủ (miễn phí qua Claude)</button>
+      <button id="btnOffline" class="primary" data-i18n="drawOff"></button>
+      <button id="btnClaude" class="ai" data-i18n="drawFull"></button>
     </div>
     <p id="status" class="status"></p>
   </section>
 
   <section class="app-output" id="outPane" hidden>
     <div class="out-bar">
-      <button id="btnBack" class="ghost">← Sửa bản văn</button>
+      <button id="btnBack" class="ghost" data-i18n="back"></button>
       <span id="outInfo" class="out-info"></span>
-      <button id="btnZoom" class="ghost">🔍 Phóng to</button>
-      <button id="btnSave" class="ghost">💾 Lưu</button>
-      <button id="btnPrint" class="ghost">🖨 In / PDF</button>
-      <button id="btnExport" class="ghost">⬇︎ Xuất</button>
+      <button id="btnZoom" class="ghost" data-i18n="zoomIn"></button>
+      <button id="btnSave" class="ghost" data-i18n="save"></button>
+      <button id="btnPrint" class="ghost" data-i18n="print"></button>
+      <button id="btnExport" class="ghost" data-i18n="export"></button>
     </div>
     <div id="viewport" class="viewport"><div id="sheetHost"></div></div>
   </section>
@@ -90,6 +100,7 @@
 </dialog>
 
 <script src="data.js"></script>
+<script src="i18n.js"></script>
 <script src="analyze.js"></script>
 <script src="render.js"></script>
 <script src="samples.js"></script>

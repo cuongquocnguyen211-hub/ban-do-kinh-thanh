@@ -34,7 +34,7 @@ function parseRef(str){
   const c1 = +m[2]; let v1 = m[3]?+m[3]:1, c2 = c1, v2 = m[3]?+m[3]:999;
   if(m[4]){ if(m[5]){ c2=+m[4]; v2=+m[5]; } else if(m[3]) { v2=+m[4]; } else { c2=+m[4]; v2=999; } }
   if(c1<1 || c1>book.ch) return null;
-  const label = `${book.vi} ${c1}${m[3]?':'+v1:''}${(m[4])?('-'+(m[5]?c2+':'+v2:(m[3]?v2:c2))):''}`;
+  const label = `${BD.lang==='en'?book.en:book.vi} ${c1}${m[3]?':'+v1:''}${(m[4])?('-'+(m[5]?c2+':'+v2:(m[3]?v2:c2))):''}`;
   return { book, c1, v1, c2, v2, label };
 }
 BD.parseRef = parseRef;
@@ -128,7 +128,7 @@ function detectGenre(ref, verses, text){
   if(ref){
     const ov = overrideFor(ref);
     prior = ov ? ov.genre : ref.book.genre;
-    priorNote = ov ? ov.note : `${ref.book.vi} thuộc nhóm ${ref.book.group}`;
+    priorNote = ov ? ov.note : `${BD.lang==='en'?ref.book.en:ref.book.vi} thuộc nhóm ${ref.book.group}`;
     scores[prior] += 12;
   }
   const ranked = BD.GENRE_ORDER.slice().sort((a,b)=>scores[b]-scores[a]);
@@ -325,13 +325,13 @@ function analyze(refStr, text, forcedGenre){
   const kw = keywords(verses);
   const map = {
     source: 'offline', version: 1, created: new Date().toISOString(),
-    ref: ref ? ref.label : (refStr || 'Đoạn Kinh Thánh'), book: ref ? ref.book.vi : '', bookEn: ref ? ref.book.en : '',
+    ref: ref ? ref.label : (refStr || (BD.lang==='en'?'Bible passage':'Đoạn Kinh Thánh')), book: ref ? ref.book.vi : '', lang: BD.lang, bookEn: ref ? ref.book.en : '',
     range: verses.length ? vrange(verses[0], verses[verses.length-1]) : '',
     genre, subtype: det.subtype, confidence: forcedGenre ? null : det.confidence, genreEvidence: det.evidence, genreNote: det.note, genreScores: det.scores,
     verseCount: verses.length, verses: verses.map(v=>({ ref: vref(v), text: v.flat, lines: v.lines })),
     title: '', subtitle: '', bigIdea: '',
     keywords: kw.map(k=>({ word:k.word, count:k.count, refs:k.refs, note:'' })),
-    method: BD.METHOD[genre]
+    method: BD.methodFor(genre)
   };
   const chars = characters(verses);
   const sameStop = new Set();
@@ -347,7 +347,7 @@ function analyze(refStr, text, forcedGenre){
   map.title = map.title || (map.outline && map.outline.length ? '' : '');
   map.emotions = emotions(verses).filter(e=>e.hits.length);
   map.places = places(verses); map.times = times(verses);
-  map.questions = BD.METHOD[genre].questions;
+  map.questions = BD.methodFor(genre).questions;
   map.offlineNote = 'Bản đồ khung tự động (không cần mạng). Các mục ghi “gợi ý” do máy đếm và so khớp từ khóa; hãy kiểm chứng bằng bản văn. Bấm “Bản học thuật đầy đủ (miễn phí qua Claude)” để có bản đầy đủ.';
   return map;
 }

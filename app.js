@@ -15,14 +15,51 @@ if(!localStorage.getItem('bd.seeded') && window.BD_FULL_SAMPLES){
   localStorage.setItem(LS_LIB, JSON.stringify(L)); localStorage.setItem('bd.seeded','1');
 }
 // trạng thái mạng
-function netState(){ const on = navigator.onLine; $('net').textContent = on ? '● Có mạng' : '● Không mạng'; $('net').classList.toggle('off', !on); updateAIButton(); }
+function netState(){ const on = navigator.onLine; $('net').textContent = on ? BD.t('online') : BD.t('offline'); $('net').classList.toggle('off', !on); updateAIButton(); }
 function updateAIButton(){ $('btnAI').disabled = !navigator.onLine; }
-addEventListener('online', netState); addEventListener('offline', netState); netState();
+addEventListener('online', netState); addEventListener('offline', netState);
 
 function status(msg, err){ $('status').innerHTML = msg || ''; $('status').classList.toggle('err', !!err); }
 
-// mẫu
-document.querySelectorAll('[data-sample]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const s = BD_SAMPLES[a.dataset.sample]; $('ref').value = s.ref; $('text').value = s.text; status('Đã dán bản văn mẫu (bản 1926).'); }));
+// mẫu: lấy từ Kinh Thánh đóng gói theo ngôn ngữ đang chọn
+document.querySelectorAll('[data-sample]').forEach(a => a.addEventListener('click', async e => { e.preventDefault();
+  const [bi, ch, v1, v2] = a.dataset.sample==='ps1' ? [18,1,1,6] : [39,17,1,13];
+  await fillPassage(bi, ch, v1, v2);
+}));
+
+// bộ chọn Kinh Thánh
+async function fillPassage(bi, ch, v1, v2){
+  status(BD.t('loading'));
+  try { const bible = await BD.loadBible(BD.lang); const p = BD.passage(bible, bi, ch, v1, v2, BD.lang);
+    if(!p){ status(BD.t('badRef'), true); return; }
+    $('ref').value = p.ref; $('text').value = p.text; status(BD.t('loaded')(p.ref, p.count));
+    $('pkBook').value = bi; await fillChapters(); $('pkCh').value = ch; $('pkFrom').value = v1||''; $('pkTo').value = v2||'';
+  } catch(err){ status('Không mở được Kinh Thánh: '+err, true); }
+}
+function fillBooks(){
+  const cur = $('pkBook').value;
+  $('pkBook').innerHTML = BD.BOOKS.map((b,i)=>`<option value="${i}">${BD.lang==='en'?b[2]:b[1]}</option>`).join('');
+  $('pkBook').value = cur || 0;
+}
+async function fillChapters(){
+  const bi = +$('pkBook').value; const n = BD.BOOKS[bi][4]; const cur = $('pkCh').value;
+  $('pkCh').innerHTML = Array.from({length:n},(_,i)=>`<option value="${i+1}">${BD.t('chapter')} ${i+1}</option>`).join('');
+  $('pkCh').value = (cur && +cur<=n) ? cur : 1;
+}
+$('pkBook').onchange = () => { $('pkCh').value = ''; fillChapters(); $('pkFrom').value=''; $('pkTo').value=''; };
+$('btnFetch').onclick = () => fillPassage(+$('pkBook').value, +$('pkCh').value, +$('pkFrom').value||1, +$('pkTo').value||0);
+
+// ngôn ngữ
+function applyLang(){
+  document.documentElement.lang = BD.lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { const v = BD.t(el.dataset.i18n); if(typeof v==='string') el.textContent = v; });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => el.placeholder = BD.t(el.dataset.i18nPh));
+  $('btnLang').innerHTML = BD.lang==='en' ? 'VI | <b>EN</b>' : '<b>VI</b> | EN';
+  [...$('genre').options].slice(1).forEach(o => { const G = BD.GENRES[o.value]; o.textContent = G.icon+' '+(BD.lang==='en'?G.en:G.vi); });
+  document.title = BD.t('title');
+  fillBooks(); fillChapters(); netState();
+}
+$('btnLang').onclick = () => { BD.lang = BD.lang==='en' ? 'vi' : 'en'; localStorage.setItem('bd.lang', BD.lang); $('text').value=''; $('ref').value=''; status(''); applyLang(); };
 
 // hiển thị
 function fit(){
@@ -37,20 +74,22 @@ addEventListener('resize', fit);
 function show(map){
   current = map;
   $('sheetHost').innerHTML = BD.render(map);
+  if(map.lang==='en') BD.translateDom($('sheetHost'));
   const refit = () => { BD.fitPages($('sheetHost')); fit(); };
   refit(); document.fonts && document.fonts.ready.then(refit);
   $('inputPane').hidden = true; $('outPane').hidden = false;
   const G = BD.GENRES[map.genre];
-  $('outInfo').textContent = `${map.ref} · ${G.icon} ${G.vi} · ${map.source==='ai'?'bản học thuật (AI)':'bản khung tự động'}`;
+  const en = map.lang==='en';
+  $('outInfo').textContent = `${map.ref} · ${G.icon} ${en?G.en:G.vi} · ${map.source==='ai'?(en?'full scholarly map':'bản học thuật đầy đủ'):(en?'automatic outline':'bản khung tự động')}`;
   scrollTo(0,0); requestAnimationFrame(fit); setTimeout(fit, 300);
   document.fonts && document.fonts.ready.then(fit);
 }
-$('btnZoom').onclick = () => { zoomed = !zoomed; $('btnZoom').textContent = zoomed ? '🔍 Thu nhỏ' : '🔍 Phóng to'; fit(); };
+$('btnZoom').onclick = () => { zoomed = !zoomed; $('btnZoom').textContent = zoomed ? BD.t('zoomOut') : BD.t('zoomIn'); fit(); };
 $('btnBack').onclick = () => { $('outPane').hidden = true; $('inputPane').hidden = false; };
 
 function readInput(){
   const ref = $('ref').value.trim(), text = $('text').value.trim();
-  if(!text){ status('Hãy dán bản văn Kinh Thánh trước.', true); return null; }
+  if(!text){ status(BD.t('noText'), true); return null; }
   return { ref, text, genre: $('genre').value || undefined };
 }
 
@@ -63,7 +102,7 @@ $('btnOffline').onclick = () => {
 
 function mergeAI(base, ai, forced){
   const g = forced || (BD.GENRES[ai.genre] ? ai.genre : base.genre);
-  const merged = Object.assign({}, base, ai, { source:'ai', genre: g, ref: base.ref, verses: base.verses, verseCount: base.verseCount, method: BD.METHOD[g], genreScores: base.genreScores, created: new Date().toISOString() });
+  const merged = Object.assign({}, base, ai, { source:'ai', genre: g, ref: base.ref, verses: base.verses, verseCount: base.verseCount, method: BD.methodFor(g, base.lang), genreScores: base.genreScores, created: new Date().toISOString() });
   if(!ai.keywords || !ai.keywords.length) merged.keywords = base.keywords;
   delete merged.id;
   return merged;
@@ -140,7 +179,7 @@ $('btnSave').onclick = () => current && saveToLib(current);
 function renderLib(){
   const L = lib();
   $('libList').innerHTML = L.length ? L.map(m => `<div class="it"><div style="flex:1"><b>${m.ref}</b> <span>${BD.GENRES[m.genre]?.icon||''} ${BD.GENRES[m.genre]?.vi||''} · ${m.sample?'bản mẫu':m.source==='ai'?'AI':'khung'} · ${new Date(m.created).toLocaleDateString('vi-VN')}</span></div><button class="primary" data-open="${m.id}">Mở</button><button class="ghost" data-del="${m.id}">Xóa</button></div>`).join('') : '<p class="small">Chưa có bản đồ nào. Bản đồ AI được lưu tự động; bản khung thì bấm 💾 Lưu.</p>';
-  $('libList').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const m = lib().find(x=>x.id===b.dataset.open); m.method = BD.METHOD[m.genre]; $('dlgLib').close(); show(m); });
+  $('libList').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const m = lib().find(x=>x.id===b.dataset.open); m.method = BD.methodFor(m.genre, m.lang); $('dlgLib').close(); show(m); });
   $('libList').querySelectorAll('[data-del]').forEach(b => b.onclick = (e) => { e.preventDefault(); if(confirm('Xóa bản đồ này?')){ localStorage.setItem(LS_LIB, JSON.stringify(lib().filter(x=>x.id!==b.dataset.del))); renderLib(); } });
 }
 $('btnLib').onclick = () => { renderLib(); $('dlgLib').showModal(); };
@@ -161,6 +200,8 @@ $('btnExport').onclick = () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = 'ban-do-' + BD.util.norm(current.ref).slice(0,40) + '.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
 };
+
+applyLang();
 
 // cài app offline
 if('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(()=>{});

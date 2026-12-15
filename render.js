@@ -24,7 +24,7 @@ function genrePanel(m){
   const g = m.genre; const sc = m.genreScores || {};
   const max = Math.max(1, ...Object.values(sc));
   const rows = BD.GENRE_ORDER.map(k => { const G=BD.GENRES[k]; const on = k===g; const w = Math.round(Math.max(3,(sc[k]||0)/max*100));
-    return `<div class="g ${on?'on':''}" style="${on?`background:${G.color}`:''}"><span class="ic">${G.icon}</span><span>${esc(G.vi)} <span style="opacity:.6;font-weight:500">${G.en}</span></span><span class="bar"><span style="width:${w}%;background:${on?'#C8922E':G.color}"></span></span></div>`; }).join('');
+    return `<div class="g ${on?'on':''}" style="${on?`background:${G.color}`:''}"><span class="ic">${G.icon}</span><span>${m.lang==='en'?esc(G.en):`${esc(G.vi)} <span style="opacity:.6;font-weight:500">${G.en}</span>`}</span><span class="bar"><span style="width:${w}%;background:${on?'#C8922E':G.color}"></span></span></div>`; }).join('');
   const ladder = has(m.genreLadder) ? `<div class="ladder" style="margin-top:1.4mm">${m.genreLadder.map(s=>`<div class="st"><b>${esc(s.level)}</b><div><span class="val">${esc(s.value)}</span><br>${esc(s.note||'')}</div></div>`).join('')}</div>` : '';
   return panel('s4 c-navy', `${ph('Thể loại','rộng → hẹp')}
     ${m.confidence!=null?`<div class="conf"><span class="p">${m.confidence}%</span><span class="note">độ chắc chắn của máy<br>${esc(BD.GENRES[g].vi)}${m.subtype?' · '+esc(m.subtype):''}</span></div>`:''}
@@ -129,7 +129,7 @@ function lawPanel(m){
 
 /* ---------- lăng kính phương pháp ---------- */
 function lensPanel(m){
-  const L = has(m.lenses) ? m.lenses.map(l=>Array.isArray(l)?{name:l[0],text:l[1]}:l) : (m.method.lenses||[]).map(l=>({name:l[0],text:l[1]}));
+  const L = has(m.lenses) ? m.lenses.map(l=>Array.isArray(l)?{name:l[0],text:l[1]}:l) : ((m.method||BD.methodFor(m.genre, m.lang)).lenses||[]).map(l=>({name:l[0],text:l[1]}));
   return panel('s12 c-teal', `${ph('Bốn lăng kính đọc', BD.GENRES[m.genre].vi)}<div class="lens">${L.slice(0,4).map(l=>`<div class="ln"><h3>${esc(l.name)}</h3>${esc(l.text)}${l.src?` <span class="src">${esc(l.src)}</span>`:''}</div>`).join('')}</div>`);
 }
 
@@ -198,7 +198,7 @@ function theologyPanel(m){
     <div class="theo four"><div class="th t1"><h4>Về Đức Chúa Trời</h4>${esc(t.god)}</div><div class="th t2"><h4>Về con người</h4>${esc(t.humanity)}</div><div class="th t3"><h4>Nguyên tắc</h4>${esc(t.principle)}</div><div class="th t4"><h4>Trong chương trình cứu chuộc</h4>${esc(t.redemptive)}</div></div>`);
 }
 function methodPanel(m){
-  const M = m.method||BD.METHOD[m.genre];
+  const M = m.method||BD.methodFor(m.genre, m.lang);
   const qs = has(m.questions) ? m.questions : M.questions;
   const sermon = has(m.sermonOutline) ? `<div style="margin-top:1.4mm"><b style="color:var(--navy);font-size:7.2pt">Dàn bài giảng đi theo bản văn</b><div class="outline" style="margin-top:.6mm">${m.sermonOutline.map((s,i)=>`<div class="ol"><span class="r">${esc(s.range||'')}</span><div><b>${i+1}.</b> ${esc(s.point)}</div></div>`).join('')}</div></div>` : '';
   return panel('s12 c-teal', `${ph('Phương pháp đọc '+BD.GENRES[m.genre].vi, (M.sources||[])[0]||'')}
@@ -207,7 +207,7 @@ function methodPanel(m){
     <div style="margin-top:1.6mm"><b style="color:var(--navy);font-size:7.2pt">Câu hỏi học Kinh Thánh</b><div class="qs" style="margin-top:.6mm">${qs.map(q=>`<div>${esc(q)}</div>`).join('')}</div></div>${sermon}`);
 }
 function foot(m, p){
-  const M = m.method||BD.METHOD[m.genre];
+  const M = m.method||BD.methodFor(m.genre, m.lang);
   const src = has(m.sources) ? m.sources : M.sources;
   return `<footer class="foot"><span><b>Bản đồ thể loại văn · ${esc(m.ref)}</b> · Nguồn: ${esc(src.join(' · '))}</span><span>${m.source==='ai'?'Phân tích: AI + tài liệu dự án':'Phân tích tự động offline'} · Trang ${p}</span></footer>`;
 }

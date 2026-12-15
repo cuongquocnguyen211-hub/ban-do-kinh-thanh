@@ -303,7 +303,7 @@ GỢI Ý TỪ BỘ PHÂN TÍCH OFFLINE (chỉ tham khảo, hãy tự kiểm ch�
 BẢN VĂN:
 ${text}
 
-Hãy soạn bản đồ thể loại văn theo lược đồ JSON ở trên. Trả lời ngay trong khung chat, đặt toàn bộ JSON trong MỘT khối mã \`\`\`json, không tạo tệp hay artifact, không viết thêm lời nào khác.`;
+${BD.lang==='en' ? 'IMPORTANT: the user is studying in ENGLISH. Write every text field of the JSON in English, quote only the KJV text given above, and use English names (Jesus, Peter, Moses, the LORD). ' : ''}Hãy soạn bản đồ thể loại văn theo lược đồ JSON ở trên. Trả lời ngay trong khung chat, đặt toàn bộ JSON trong MỘT khối mã \`\`\`json, không tạo tệp hay artifact, không viết thêm lời nào khác.`;
 };
 BD.extractJson = function(text){
   let t = String(text||'').trim().replace(/^[\s\S]*?```(?:json)?\s*/i, m => m.includes('```') ? '' : m).replace(/```[\s\S]*$/,'');
