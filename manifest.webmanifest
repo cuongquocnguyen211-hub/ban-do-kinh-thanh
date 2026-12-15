@@ -1,0 +1,16 @@
+{
+  "name": "Bản Đồ Thể Loại Kinh Thánh",
+  "short_name": "Bản Đồ KT",
+  "description": "Nhận diện thể loại văn và vẽ bản đồ học thuật cho đoạn Kinh Thánh, dùng được khi không có mạng.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#E9E5DC",
+  "theme_color": "#1B365D",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

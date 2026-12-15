@@ -1,0 +1,19 @@
+{
+  "name": "bando-app",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
+    "esbuild": "^0.28.2"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.1.0"
+  }
+}

@@ -1,0 +1,17 @@
+BẢN ĐỒ THỂ LOẠI KINH THÁNH – HƯỚNG DẪN NGẮN
+
+1) TRÊN MÁY TÍNH (Windows/Mac): bấm đúp tệp BanDo-TheLoai-KinhThanh.html.
+   Mở bằng Chrome, Edge hoặc Safari. Không cần mạng.
+
+2) TRÊN IPHONE: app cần được đặt lên một địa chỉ web (https) một lần, rồi mở bằng Safari
+   → nút Chia sẻ → "Thêm vào MH chính". Sau lần mở đầu tiên, app chạy không cần mạng.
+   Thư mục "app" chứa bản để đưa lên web (GitHub Pages miễn phí).
+
+3) CÁCH DÙNG: dán tham chiếu + bản văn (có số câu) → "Vẽ bản đồ (không cần mạng)".
+   Bản đầy đủ MIỄN PHÍ: bấm "Bản học thuật đầy đủ (miễn phí qua Claude)" → Sao chép lời nhắc
+   → dán vào Claude (app Claude hoặc claude.ai) → copy câu trả lời → dán lại vào app → Vẽ bản đồ đầy đủ.
+   (Khóa API trong ⚙︎ chỉ là tùy chọn nâng cao, có trả phí; không cần dùng.)
+   🖨 In / PDF để in khổ A4. 📚 Thư viện giữ các bản đồ đã lưu (có sẵn 2 bản mẫu).
+
+Mã nguồn: thư mục app (chạy trực tiếp), src/ai.js (phần AI, đóng gói bằng esbuild),
+build-single.py (gộp thành một tệp HTML).

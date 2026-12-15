@@ -1,0 +1,506 @@
+/* Bộ phân tích OFFLINE: nhận diện thể loại + dựng "bản đồ khung" bằng luật và từ khóa.
+   Mọi kết quả ở đây là gợi ý tự động; phần AI (khi có mạng) viết bản phân tích học thuật đầy đủ. */
+(function(){
+const BD = window.BD;
+
+/* ---------- tiện ích ---------- */
+const strip = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D');
+const norm = s => strip(String(s||'')).toLowerCase().replace(/[^a-z0-9]/g,'');
+const low = s => String(s||'').toLowerCase();
+const countOf = (text, phrase) => { let n=0, i=0; const t=low(text), p=low(phrase); if(!p) return 0; while((i=t.indexOf(p,i))>=0){n++; i+=p.length;} return n; };
+const uniq = a => [...new Set(a)];
+BD.util = { strip, norm, low, countOf, uniq };
+
+/* ---------- tham chiếu ---------- */
+const BOOKMAP = {};
+BD.BOOKS.forEach(b => {
+  const [code, vi, en, genre, ch, group, alts] = b;
+  const obj = { code, vi, en, genre, ch, group };
+  BD.BOOK_BY_CODE = BD.BOOK_BY_CODE || {}; BD.BOOK_BY_CODE[code] = obj;
+  [vi, en, ...alts].forEach(n => { const k = norm(n); if(k && !BOOKMAP[k]) BOOKMAP[k] = obj; });
+});
+const BOOKKEYS = Object.keys(BOOKMAP).sort((a,b)=>b.length-a.length);
+
+function parseRef(str){
+  if(!str) return null;
+  const s = String(str).trim().replace(/[–—]/g,'-');
+  // tách phần tên sách và phần số: "1 Sa-mu-ên 3:1-10", "Thi Thiên 1", "Mat 17:1-13", "Matthew 17"
+  const m = s.match(/^\s*([1-3]?\s*[^\d:]+?)\s*(\d+)(?:\s*[:.,]\s*(\d+))?(?:\s*-\s*(\d+)(?:\s*[:.]\s*(\d+))?)?\s*$/);
+  if(!m) return null;
+  const key = norm(m[1]);
+  let book = BOOKMAP[key];
+  if(!book){ const k = BOOKKEYS.find(k=>k.length>=3 && key.startsWith(k)); if(k && key.length - k.length <= 1) book = BOOKMAP[k]; }
+  if(!book) return null;
+  const c1 = +m[2]; let v1 = m[3]?+m[3]:1, c2 = c1, v2 = m[3]?+m[3]:999;
+  if(m[4]){ if(m[5]){ c2=+m[4]; v2=+m[5]; } else if(m[3]) { v2=+m[4]; } else { c2=+m[4]; v2=999; } }
+  if(c1<1 || c1>book.ch) return null;
+  const label = `${book.vi} ${c1}${m[3]?':'+v1:''}${(m[4])?('-'+(m[5]?c2+':'+v2:(m[3]?v2:c2))):''}`;
+  return { book, c1, v1, c2, v2, label };
+}
+BD.parseRef = parseRef;
+
+/* ---------- tách câu ---------- */
+function parseVerses(text, ref){
+  const raw = String(text||'').replace(/\r/g,'').replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]+/g, m => ' '+[...m].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')+' ').trim();
+  const start = ref ? ref.v1 : 1;
+  // tìm các số câu liên tiếp
+  const re = /(^|[\s\n(\[])(\d{1,3})(?:[:.]\s*(\d{1,3}))?[\s.)\]]+(?=[^\d\s])/g;
+  let m, marks = [], expect = null;
+  while((m = re.exec(raw))){
+    const n = m[3] ? +m[3] : +m[2];
+    if(expect === null){ if(n===start || n===1 || marks.length===0 && n<=start+2){ marks.push({n, idx:m.index+m[1].length, end: re.lastIndex}); expect=n+1; } }
+    else if(n===expect){ marks.push({n, idx:m.index+m[1].length, end: re.lastIndex}); expect=n+1; }
+  }
+  let verses = [];
+  if(marks.length >= 2 || (marks.length===1 && marks[0].idx < 5)){
+    for(let i=0;i<marks.length;i++){
+      const seg = raw.slice(marks[i].end, i+1<marks.length?marks[i+1].idx:raw.length).trim();
+      if(seg) verses.push({ n: marks[i].n, text: seg });
+    }
+  } else {
+    // không có số câu: chia theo dòng trống / câu văn
+    const parts = raw.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
+    const chunks = parts.length>1 ? parts : raw.split(/(?<=[.!?])\s+(?=[A-ZÀ-ỸĐ“"])/).filter(Boolean);
+    verses = chunks.map((t,i)=>({ n: start+i, text: t.trim(), unnumbered: true }));
+  }
+  verses.forEach(v => { v.lines = v.text.split(/\n+/).map(s=>s.trim()).filter(Boolean); v.flat = v.lines.join(' '); v.c = ref ? ref.c1 : null; });
+  // nếu tham chiếu nhiều chương, đánh lại số chương khi số câu quay về 1
+  if(ref && ref.c2 > ref.c1){ let c = ref.c1, prev = 0; verses.forEach(v=>{ if(v.n < prev) c++; v.c = c; prev = v.n; }); }
+  return verses;
+}
+BD.parseVerses = parseVerses;
+const vref = v => (v.c ? v.c+':' : '') + v.n;
+const vrange = (a,b) => !a ? '' : (a===b || !b) ? vref(a) : (a.c===b.c ? `${vref(a)}-${b.n}` : `${vref(a)}–${vref(b)}`);
+BD.vref = vref; BD.vrange = vrange;
+
+/* ---------- nhận diện thể loại ---------- */
+const CUES = {
+  narrative: [['bèn ',2],['rồi ',1],['đoạn,',2],['khi ấy',2],['bấy giờ',2],['lúc ấy',2],['nói rằng',2],['đáp rằng',2],['phán rằng',1],['thưa rằng',2],['hỏi rằng',2],['sau đó',2],['ngày sau',2],['kế đó',2],['đang khi',2],['đi đến',1],['dẫn',1],['and he said',2],['then ',1],['when ',1],[' went ',1]],
+  poetry: [['hỡi ',1],['linh hồn tôi',3],['linh hồn ta',3],['sê-la',4],['ngợi khen',2],['chúc tụng',2],['hát',1],['đàn cầm',2],['selah',4],['praise',2],['my soul',3],['o lord',2],['chúa ôi',3],['đức giê-hô-va ôi',3]],
+  prophecy: [['đức giê-hô-va phán như vầy',6],['lời của đức giê-hô-va',4],['đức giê-hô-va vạn quân',3],['khốn thay',3],['trong ngày đó',2],['hãy nghe',2],['đức giê-hô-va phán',2],['ta sẽ',1],['thus says the lord',6],['declares the lord',4],['woe',2],['in that day',2],['hỡi y-sơ-ra-ên',2],['hỡi gia-cốp',2]],
+  wisdom: [['hỡi con',4],['con ơi',3],['khôn ngoan',3],['ngu dại',3],['kẻ dại',3],['người khôn',3],['thông sáng',2],['hư không',3],['thà ',2],['lười biếng',3],['kính sợ đức giê-hô-va',2],['my son',4],['wise',2],['fool',3],['sluggard',3]],
+  apocalyptic: [['tôi thấy',3],['tôi nhìn xem',3],['khải tượng',3],['con thú',3],['sừng',3],['thiên sứ',2],['ngai',2],['chiên con',3],['cái ấn',3],['tiếng kèn',2],['chiêm bao',2],['mây trời',2],['đấng thượng cổ',4],['i saw',3],['vision',3],['beast',3],['horn',3],['throne',2],['lamb',2]],
+  epistle: [['anh em',2],['anh em yêu dấu',3],['ân điển và sự bình an',5],['chúng ta',1],['vậy,',1],['anh em hãy',3],['brothers',2],['beloved',2],['grace and peace',5],['therefore',1],['đức chúa jêsus christ',1]],
+  law: [['chớ ',1],['nếu ai',3],['người nào',1],['luật lệ',2],['của lễ',2],['thầy tế lễ',2],['ô uế',3],['phải bị xử tử',4],['ngươi chớ',3],['you shall not',3],['you shall',1],['if a man',3],['unclean',3]],
+  discourse: [['ta nói cùng các ngươi',4],['quả thật',2],['các ngươi',1],['phước cho',2],['khốn cho',2],['các ngươi có nghe',4],['song ta phán',4],['i tell you',4],['truly',2],['blessed are',3],['you have heard',4]]
+};
+const PARABLE = ['ví dụ','thí dụ','nước thiên đàng giống như','nước đức chúa trời giống như','parable','the kingdom of heaven is like'];
+
+function overrideFor(ref){
+  if(!ref) return null;
+  let hit = null;
+  BD.OVERRIDES.forEach(o => {
+    const [code,c1,v1,c2,v2,genre,note] = o;
+    if(code!==ref.book.code) return;
+    // giao nhau giữa đoạn người dùng và vùng ngoại lệ, tính theo câu đầu đoạn
+    const a = ref.c1*1000 + ref.v1, s = c1*1000+v1, e = c2*1000+v2;
+    const b = ref.c2*1000 + Math.min(ref.v2, 999);
+    const overlap = Math.min(b,e) - Math.max(a,s);
+    if(a>=s && a<=e || overlap>0 && (b-a)>0 && overlap/(b-a+1) > .5) hit = { genre, note };
+  });
+  return hit;
+}
+
+function detectGenre(ref, verses, text){
+  const t = low(text);
+  const words = Math.max(30, t.split(/\s+/).length);
+  const scores = {}; const evidence = {};
+  BD.GENRE_ORDER.forEach(g => { scores[g]=0; evidence[g]=[]; });
+  for(const g in CUES){
+    CUES[g].forEach(([p,w]) => { const n = countOf(t,p); if(n){ scores[g] += n*w; evidence[g].push(`“${p.trim()}” ×${n}`); } });
+    scores[g] = scores[g] / words * 100;
+  }
+  // cấu trúc dòng: nhiều dòng ngắn → thi ca
+  const lines = String(text).split(/\n/).map(s=>s.trim()).filter(Boolean);
+  if(lines.length >= 6){
+    const short = lines.filter(l => l.length < 75).length / lines.length;
+    if(short > .7){ scores.poetry += 6; evidence.poetry.push(`${Math.round(short*100)}% dòng ngắn (dạng thơ)`); }
+  }
+  // câu song song: nhiều câu có ; ở giữa
+  const semi = verses.filter(v => /[;,]/.test(v.flat) && v.flat.length < 160).length;
+  if(verses.length>=4 && semi/verses.length > .8){ scores.poetry += 1.5; scores.wisdom += 1.0; }
+  // đối thoại dày → tường thuật / diễn từ
+  const speech = (t.match(/rằng\s*:/g)||[]).length;
+  if(speech){ scores.narrative += speech*1.2; evidence.narrative.push(`${speech} lời thoại được dẫn bằng “rằng:”`); }
+
+  const textOnly = { ...scores };
+  let prior = null, priorNote = null;
+  if(ref){
+    const ov = overrideFor(ref);
+    prior = ov ? ov.genre : ref.book.genre;
+    priorNote = ov ? ov.note : `${ref.book.vi} thuộc nhóm ${ref.book.group}`;
+    scores[prior] += 12;
+  }
+  const ranked = BD.GENRE_ORDER.slice().sort((a,b)=>scores[b]-scores[a]);
+  let genre = ranked[0];
+  const total = ranked.reduce((s,g)=>s+Math.max(0,scores[g]),0) || 1;
+  let confidence = Math.round(Math.min(.97, scores[genre]/total + (ref?.2:0)) * 100);
+  if(!ref && scores[genre] < 1.5){ confidence = Math.min(confidence, 35); }
+  const ev = [];
+  if(ref){ ev.push(`Tham chiếu: ${priorNote}`); }
+  ev.push(...evidence[genre].slice(0,5));
+  const textTop = BD.GENRE_ORDER.slice().sort((a,b)=>textOnly[b]-textOnly[a])[0];
+  let note = '';
+  if(ref && textTop !== genre && textOnly[textTop] > textOnly[genre]*1.6 && textOnly[textTop] > 3){
+    note = `Lưu ý: dấu hiệu trong bản văn nghiêng về ${BD.GENRES[textTop].vi}. Có thể đoạn này pha trộn thể loại.`;
+  }
+  let subtype = ref ? ref.book.group : '';
+  const ov = ref && overrideFor(ref);
+  if(ov) subtype = ov.note;
+  if((genre==='narrative' || genre==='discourse') && PARABLE.some(p=>t.includes(p))){ subtype = 'Ví dụ (parable) trong ' + (subtype||'Phúc Âm'); ev.push('Có dấu hiệu ví dụ (parable)'); }
+  return { genre, subtype, confidence, evidence: ev, note, scores, ranked };
+}
+BD.detectGenre = detectGenre;
+
+/* ---------- từ khóa ---------- */
+const STOP = new Set(('và là thì mà của cho các những một người kẻ ấy này nầy đó đây ra vào lên xuống đến đi trong ngoài trên dưới với cùng rằng bèn rồi đoạn khi lúc bởi vì nên để có không chẳng chớ đã sẽ đang hãy phải được bị như hơn ai gì nào sao hầu lại cũng còn nữa thay bao nhiêu mọi cả hết vả song nhưng hoặc hay tôi ta ngươi các_ngươi chúng nó họ người ngài mình mầy anh em chi nơi điều sự việc thật quả theo về tại từ ở nếu dầu đều thể lấy làm thấy biết nói phán thưa đáp hỏi xem the and of to a in that he it was for on is with his they be at as i you not this but are from or have by had which their them one all were we when there your will said so if what then up out into him me my no our who an has do did would may shall unto ye thee thou thy hath cái đức').split(/\s+/));
+function tokens(s){ return low(s).replace(/[“”"'‘’()\[\].,;:!?…—–]/g,' ').split(/\s+/).filter(Boolean); }
+function keywords(verses, extraStop){
+  const uni = {}, bi = {}, at = {};
+  verses.forEach(v => {
+    const tk = tokens(v.flat);
+    tk.forEach((w,i) => {
+      if(!STOP.has(w) && w.length>1 && !/^\d+$/.test(w) && !(extraStop&&extraStop.has(w))){ uni[w]=(uni[w]||0)+1; (at[w]=at[w]||[]).push(vref(v)); }
+      if(i<tk.length-1){ const a=w, b=tk[i+1]; if(a==='đức') return; if(!STOP.has(a) && !STOP.has(b) || (a.includes('-')||b.includes('-'))){ const k=a+' '+b; if(!/\d/.test(k) && !(STOP.has(a)&&STOP.has(b))){ bi[k]=(bi[k]||0)+1; (at[k]=at[k]||[]).push(vref(v)); } } }
+    });
+  });
+  const minC = verses.length > 12 ? 3 : 2;
+  let list = Object.entries(bi).filter(([k,c])=>c>=minC).map(([k,c])=>({word:k,count:c}));
+  const covered = new Set(list.flatMap(x=>x.word.split(' ')));
+  list = list.concat(Object.entries(uni).filter(([k,c])=>c>=minC && !covered.has(k)).map(([k,c])=>({word:k,count:c})));
+  list.sort((a,b)=>b.count-a.count || b.word.length-a.word.length);
+  return list.slice(0,10).map(x => ({ ...x, refs: uniq(at[x.word]||[]) }));
+}
+
+/* ---------- nhân vật ---------- */
+const DIVINE = [['Đức Chúa Jêsus','Chúa Jêsus'],['Jêsus','Chúa Jêsus'],['Jesus','Chúa Jêsus'],['Đức Giê-hô-va','Đức Giê-hô-va'],['Đức Chúa Trời','Đức Chúa Trời'],['Đức Thánh Linh','Đức Thánh Linh'],['Thánh Linh','Đức Thánh Linh'],['Đức Chúa Cha','Đức Chúa Cha'],['the LORD','Đức Giê-hô-va'],['God','Đức Chúa Trời'],['tiếng từ trong mây','Đức Chúa Cha (tiếng từ mây)'],['tiếng từ trời','Đức Chúa Cha (tiếng từ trời)']];
+const GROUPS = ['các môn đồ','môn đồ','đoàn dân','dân chúng','dân sự','thầy thông giáo','thầy tế lễ','các trưởng lão','quân lính','thiên sứ','tiên tri','người pha-ri-si','người sa-đu-sê','vua','hoàng hậu','tôi tớ','con trai','con gái','người đàn bà','đàn bà','người nữ','người nam','cha','mẹ','anh','chồng','vợ'];
+const NOTNAME = new Set(['Chúa','Ngài','Đức','Đấng','Ta','Tôi','Hỡi','Vả','Song','Nhưng','Vậy','Khi','Bấy','Lúc','Rồi','Đoạn','Nầy','Kìa','Ấy','Vì','Bởi','Nếu','Còn','Hãy','Chớ','Phước','Khốn','Sáu','Ba','Hai','Một','Bảy','Mười','Sau','Kế','Đang','Lại','Người','Các','Những','Con','Thầy','Kẻ','Ai','Sao','Thật','Quả','Thì','Mà','Chẳng','Không','Có','Đã','Sẽ','Như','Này','Cho','Trong','Từ','Tại','Ở','Đến','Đi','Lên','Xuống','Ra','Vào','Đây','Thưa','Phán','Nói','Đáp','Hỏi','Ngươi','Chúng','Họ','Nó','Anh','Em','Lạy','Linh','Thánh','Trời','Cha','Xin','Bèn','Song','Amen','A-men','Sê-la','Ha-lê-lu-gia','The','And','Then','When','He','She','They','I','But','For','Now','In','So']);
+function characters(verses){
+  const counts = {}, inVerse = {};
+  const add = (name, v) => { counts[name]=(counts[name]||0)+1; (inVerse[name]=inVerse[name]||new Set()).add(vref(v)); };
+  verses.forEach(v => {
+    let s = ' '+v.flat+' ';
+    DIVINE.forEach(([p,name]) => { const n = countOf(s,p); if(n){ for(let i=0;i<n;i++) add(name,v); s = s.split(p).join(' '); } });
+    // tên phiên âm có gạch nối: Phi-e-rơ, Môi-se, Giê-ru-sa-lem
+    (s.match(/\p{Lu}\p{Ll}*(?:-\p{Ll}+)+/gu)||[]).forEach(n => { if(!NOTNAME.has(n)) add(n,v); });
+    // tên một âm tiết viết hoa không đứng đầu câu: Giăng, Gióp, Lót
+    (s.match(/(?<=[\p{Ll},]\s)\p{Lu}\p{Ll}+(?=[\s,.;:!?])/gu)||[]).forEach(n => { if(!NOTNAME.has(n)) add(n,v); });
+    GROUPS.forEach(g => { if(low(s).includes(' '+g+' ') || low(s).includes(' '+g+',')){ const nm = g.replace(/^các /,'').replace(/^người /,'người '); add(nm.charAt(0).toUpperCase()+nm.slice(1), v); } });
+  });
+  // bỏ địa danh thường gặp (sẽ đưa vào bối cảnh)
+  return Object.entries(counts).map(([name,c])=>({ name, count:c, refs:[...inVerse[name]] }))
+    .sort((a,b)=>b.count-a.count);
+}
+const PLACE_HINT = /(?:tại|ở|đến|vào|lên|xuống|từ|qua|khỏi|nơi|thành|xứ|miền|núi|biển|sông)\s+(\p{Lu}\p{Ll}*(?:-\p{Ll}+)+)/gu;
+const PLACE_WORDS = ['núi cao','trên núi','xuống núi','đồng vắng','bờ biển','trên biển','đền thờ','nhà hội','thành','vườn','đồng ruộng','ngoài đồng','trong nhà','cửa thành','sông','giếng','hang'];
+function places(verses){
+  const set = {};
+  verses.forEach(v => { let m; PLACE_HINT.lastIndex=0; while((m=PLACE_HINT.exec(v.flat))){ set[m[1]]=(set[m[1]]||[]).concat(vref(v)); } PLACE_WORDS.forEach(w=>{ if(low(v.flat).includes(w)) set[w]=(set[w]||[]).concat(vref(v)); }); });
+  return Object.entries(set).map(([p,r])=>({ place:p, refs:uniq(r) }));
+}
+const TIME_WORDS = ['ngày sau','ban đêm','sáng sớm','ban mai','buổi chiều','chiều tối','ngày sa-bát','ngày thứ nhất','ngày thứ ba','bấy giờ','lúc ấy','khi ấy','năm thứ','tháng','trong ngày đó','ngày sau rốt'];
+function times(verses){ const out=[]; verses.forEach(v=>TIME_WORDS.forEach(w=>{ if(low(v.flat).includes(w)) out.push({ time:w, ref:vref(v) }); })); return out; }
+
+/* ---------- đối thoại ---------- */
+const SPEECH = /(nói|phán|thưa|đáp|hỏi|kêu|la lên|ra lịnh|truyền lịnh|truyền|dặn|bảo|cầu nguyện|hát|said|answered|asked|cried|commanded)([^:“"]{0,40}?)(rằng)?\s*[:“"]/gi;
+function dialogue(verses, chars){
+  const names = chars.map(c=>c.name);
+  const speeches = []; let speechWords = 0, totalWords = 0;
+  const mainDivine = (chars.find(c=>/Jêsus|Giê-hô-va|Đức Chúa Trời/.test(c.name))||{}).name;
+  verses.forEach(v => {
+    const s = v.flat; totalWords += s.split(/\s+/).length;
+    SPEECH.lastIndex = 0; let m;
+    while((m = SPEECH.exec(s))){
+      const before = s.slice(0, m.index);
+      let speaker = null, best = -1;
+      names.forEach(n => { const i = before.lastIndexOf(n.replace(/^Chúa Jêsus$/,'Jêsus')); const j = before.lastIndexOf(n); const k = Math.max(i,j); if(k>best){ best=k; speaker=n; } });
+      if(/Đức Chúa Jêsus|Jêsus/.test(before.slice(-60)) && (!speaker || before.lastIndexOf('Jêsus')>=best-12)) speaker = 'Chúa Jêsus';
+      if(/tiếng (?:từ |ở )?(?:trong )?(?:đám )?mây|tiếng từ trời/.test(low(before.slice(-80)))) speaker = 'Tiếng từ trời (Đức Chúa Cha)';
+      else if(/(^|\s)ta\s*$/.test(before) && mainDivine) speaker = mainDivine;
+      else if(/\bNgài\s*(?:\S+\s*){0,4}$/.test(before) && mainDivine && (!speaker || before.lastIndexOf('Ngài') > best)) speaker = mainDivine;
+      const rest = s.slice(SPEECH.lastIndex);
+      const quote = (rest.match(/^[^”"]*/)||[''])[0].trim();
+      const to = (m[2]||'').match(/(?:cùng|với|to)\s+(.+)/);
+      speechWords += quote.split(/\s+/).length;
+      speeches.push({ ref: vref(v), speaker: speaker || '(chưa rõ)', verb: m[1], to: to ? to[1].trim() : '', quote: quote.slice(0,140) });
+    }
+  });
+  const by = {}; speeches.forEach(sp => { by[sp.speaker]=(by[sp.speaker]||0)+1; });
+  return { speeches, bySpeaker: by, ratio: totalWords ? Math.min(1, speechWords/totalWords) : 0 };
+}
+
+/* ---------- cảm xúc có cơ sở trong bản văn ---------- */
+const EMO = [
+ ['Sợ hãi','fear',['sợ','kinh hãi','run','sấp mặt','hoảng','kinh khiếp','afraid','terrified']],
+ ['Kinh ngạc','surprise',['lấy làm lạ','kinh ngạc','sững sờ','bỗng','thình lình','nầy,','kìa','amazed','behold']],
+ ['Vui mừng','joy',['vui','mừng','hớn hở','reo','ngợi khen','joy','rejoice']],
+ ['Đau buồn','grief',['khóc','buồn','than','rầu','đau','sầu','wept','grief','mourn']],
+ ['Giận dữ','anger',['giận','nổi nóng','thạnh nộ','căm','angry','wrath']],
+ ['Bình an / an ủi','relief',['bình an','yên','chớ sợ','an ủi','rest','peace']],
+ ['Hy vọng','hope',['trông cậy','hy vọng','sẽ được','lời hứa','hope']],
+ ['Suy ngẫm','reflection',['suy gẫm','nhớ lại','ghi nhớ','hiểu','meditate','remember']]
+];
+function emotions(verses){
+  return verses.map(v => {
+    const t = ' '+low(v.flat)+' ';
+    const hits = [];
+    EMO.forEach(([vi,key,ws]) => { const w = ws.find(x => t.includes(x)); if(w) hits.push({ emo:vi, key, word:w }); });
+    return { ref: vref(v), hits };
+  });
+}
+
+/* ---------- chia cảnh (tường thuật) ---------- */
+const SCENE_START = /^(?:(?:sáu|tám|ba|hai|bảy|mấy|mười|bốn|năm|một)\s+ngày\s+sau|khi\s|lúc\s|bấy giờ|đoạn|kế đó|sau đó|sau khi|sau các việc|đang khi|sáng|chiều|tối|ban đêm|vừa|vả,|vả lại|thuở|xảy ra|đến ngày|now |after |when |then |on the)/i;
+const MOTION = /\b(đi|đến|lên|xuống|vào|ra khỏi|trở về|dẫn|đem)\b/i;
+function segmentScenes(verses, want){
+  if(verses.length <= 3) return verses.map((v,i)=>[i,i]);
+  const score = verses.map((v,i) => {
+    if(i===0) return 99;
+    let s = 0; const t = v.flat;
+    if(SCENE_START.test(t)) s += 3;
+    if(MOTION.test(t.slice(0,60))) s += 1;
+    if(/^(nầy|kìa|behold)/i.test(t)) s += 1;
+    if(/rằng\s*:/.test(t) && !/rằng\s*:/.test(verses[i-1].flat)) s += .5;
+    return s;
+  });
+  const target = want || Math.max(3, Math.min(9, Math.round(verses.length/2.2)));
+  let cuts = score.map((s,i)=>({s,i})).filter(x=>x.i>0 && x.s>=1).sort((a,b)=>b.s-a.s || a.i-b.i).slice(0, target-1).map(x=>x.i);
+  // nếu quá ít điểm cắt, chia đều
+  if(cuts.length < Math.min(target-1, 2)){ const step = verses.length/target; for(let k=1;k<target;k++) cuts.push(Math.round(k*step)); }
+  cuts = uniq(cuts).filter(i=>i>0 && i<verses.length).sort((a,b)=>a-b);
+  const out = []; let st = 0; cuts.forEach(c => { out.push([st,c-1]); st=c; }); out.push([st, verses.length-1]);
+  return out.filter(([a,b])=>b>=a);
+}
+
+/* ---------- song song (thi ca) ---------- */
+function cola(v){
+  if(v.lines.length >= 2) return v.lines;
+  let parts = v.flat.split(/\s*[;:]\s+/).filter(Boolean);
+  if(parts.length < 2 && v.flat.length > 70) parts = v.flat.split(/,\s+(?=\S)/).filter(Boolean);
+  if(parts.length > 3){ const mid = Math.ceil(parts.length/2); parts = [parts.slice(0,mid).join(', '), parts.slice(mid).join(', ')]; }
+  return parts;
+}
+function parallelType(a, b){
+  const bl = low(b).trim();
+  if(/^(nhưng|song|còn|but|yet)\b/.test(bl) || /\b(nhưng|song le)\b/.test(bl.slice(0,25))) return ['Đối nghịch','antithetic'];
+  if(/^(vì|bởi|để|cho nên|nên|hầu cho|for|because|so that)\b/.test(bl)) return ['Tổng hợp (lý do / mục đích)','synthetic'];
+  if(/^(như|khác nào|thể nào|like|as)\b/.test(low(a).trim()) || /^(thể ấy|cũng vậy|so )/.test(bl)) return ['So sánh (hình ảnh)','emblematic'];
+  const neg = /^(chẳng|không|chớ|no|not|nor)\b/;
+  if(neg.test(low(a).replace(/^phước cho người nào\s*/,'')) && neg.test(bl)) return ['Đồng nghĩa (lặp lại, nhấn mạnh)','synonymous'];
+  if(/\s(như|khác nào)\s/.test(' '+low(a)+' ') ) return ['So sánh (hình ảnh)','emblematic'];
+  const ta = new Set(tokens(a).filter(w=>!STOP.has(w))), tb = tokens(b).filter(w=>!STOP.has(w));
+  const shared = tb.filter(w=>ta.has(w)).length;
+  if(shared >= 1) return ['Đồng nghĩa (lặp lại, nhấn mạnh)','synonymous'];
+  return ['Tiến triển (dòng B đẩy ý tiếp)','progressive'];
+}
+const PSALM_TYPES = {
+  'Ngợi khen': [8,19,29,33,47,65,66,93,95,96,97,98,99,100,103,104,105,111,113,114,117,135,136,145,146,147,148,149,150],
+  'Than thở': [3,4,5,6,7,10,12,13,17,22,25,26,28,31,35,38,39,42,43,44,51,54,55,56,57,58,59,60,61,64,69,70,71,74,77,79,80,83,85,86,88,90,94,102,109,120,123,126,130,137,140,141,142,143],
+  'Cảm tạ': [18,30,32,34,40,41,92,107,116,118,124,138],
+  'Tin cậy': [11,16,23,27,62,73,91,115,121,125,131],
+  'Vương giả': [2,20,21,45,72,89,101,110,132,144],
+  'Khôn ngoan / Luật pháp': [1,37,49,112,119,127,128,133],
+  'Si-ôn': [46,48,76,84,87,122]
+};
+const PSALM_CUES = {
+  'Ngợi khen': ['ngợi khen','hát','chúc tụng','tôn cao','vinh hiển','praise'],
+  'Than thở': ['cho đến chừng nào','xin','cứu tôi','kẻ thù','kẻ nghịch','than thở','kêu cầu','sao chúa','how long'],
+  'Cảm tạ': ['cảm tạ','đã nghe','đã cứu','đã kéo tôi','thank'],
+  'Tin cậy': ['nương cậy','nơi ẩn náu','đá của tôi','chẳng sợ','tin cậy','refuge','trust'],
+  'Vương giả': ['vua','xức dầu','ngôi','king','anointed'],
+  'Khôn ngoan / Luật pháp': ['phước cho','luật pháp','kẻ ác','người công bình','đường','blessed is','law'],
+  'Si-ôn': ['si-ôn','thành của đức chúa trời','đền thờ','zion']
+};
+const IMAGES = [['cây','sự sống vững bền, kết quả'],['trấu','sự nhẹ bỗng, bị gió thổi đi: kẻ ác'],['nước','sự sống, ban phước; hoặc hiểm nguy (nước lụt)'],['dòng nước','nguồn sống không cạn'],['suối','sự tươi mới, thỏa mãn'],['đá','sự vững chắc, nơi nương náu'],['núi','sự vững bền; nơi Chúa ngự'],['chiên','dân của Chúa cần được chăn dắt'],['gậy','sự dẫn dắt và bảo vệ'],['trũng','hiểm nguy, bóng tối'],['bóng','sự che chở; hoặc sự chết'],['cánh','sự che chở dịu dàng'],['ánh sáng','sự cứu rỗi, hiện diện của Chúa'],['đèn','lời Chúa soi đường'],['đường','lối sống, sự lựa chọn đạo đức'],['biển','hỗn loạn mà Chúa chế ngự'],['lửa','sự thánh khiết, phán xét'],['khiên','sự bảo vệ'],['đồn lũy','nơi an toàn'],['gió','sự mong manh; hoặc quyền năng Chúa'],['cỏ','đời người ngắn ngủi'],['bụi','sự yếu đuối, chết'],['sư tử','kẻ thù hung bạo'],['ngai','vương quyền của Chúa'],['chén','phần số, phước hạnh'],['dầu','sự vui mừng, xức dầu']];
+
+/* ---------- PHÂN TÍCH CHÍNH ---------- */
+function analyze(refStr, text, forcedGenre){
+  let ref = parseRef(refStr);
+  let body = String(text||'');
+  if(!ref){ const first = body.split('\n')[0]; const r2 = parseRef(first); if(r2){ ref = r2; body = body.split('\n').slice(1).join('\n'); } }
+  const verses = parseVerses(body, ref);
+  const det = detectGenre(ref, verses, body);
+  const genre = forcedGenre || det.genre;
+  const kw = keywords(verses);
+  const map = {
+    source: 'offline', version: 1, created: new Date().toISOString(),
+    ref: ref ? ref.label : (refStr || 'Đoạn Kinh Thánh'), book: ref ? ref.book.vi : '', bookEn: ref ? ref.book.en : '',
+    range: verses.length ? vrange(verses[0], verses[verses.length-1]) : '',
+    genre, subtype: det.subtype, confidence: forcedGenre ? null : det.confidence, genreEvidence: det.evidence, genreNote: det.note, genreScores: det.scores,
+    verseCount: verses.length, verses: verses.map(v=>({ ref: vref(v), text: v.flat, lines: v.lines })),
+    title: '', subtitle: '', bigIdea: '',
+    keywords: kw.map(k=>({ word:k.word, count:k.count, refs:k.refs, note:'' })),
+    method: BD.METHOD[genre]
+  };
+  const chars = characters(verses);
+  const sameStop = new Set();
+  if(['narrative','discourse'].includes(genre)) Object.assign(map, analyzeNarrative(verses, chars));
+  if(genre==='poetry') Object.assign(map, analyzePoetry(verses, ref));
+  if(genre==='prophecy') Object.assign(map, analyzeProphecy(verses));
+  if(genre==='wisdom') Object.assign(map, analyzeWisdom(verses));
+  if(genre==='apocalyptic') Object.assign(map, analyzeApocalyptic(verses));
+  if(genre==='epistle') Object.assign(map, analyzeEpistle(verses));
+  if(genre==='law') Object.assign(map, analyzeLaw(verses));
+  if(!map.characters) map.characters = chars.slice(0,8).map(c=>({ name:c.name, role:'', note:`xuất hiện ${c.count} lần`, refs:c.refs }));
+  map.structure = map.structure || structureGuess(verses, map.outline);
+  map.title = map.title || (map.outline && map.outline.length ? '' : '');
+  map.emotions = emotions(verses).filter(e=>e.hits.length);
+  map.places = places(verses); map.times = times(verses);
+  map.questions = BD.METHOD[genre].questions;
+  map.offlineNote = 'Bản đồ khung tự động (không cần mạng). Các mục ghi “gợi ý” do máy đếm và so khớp từ khóa; hãy kiểm chứng bằng bản văn. Bấm “Bản học thuật đầy đủ (miễn phí qua Claude)” để có bản đầy đủ.';
+  return map;
+}
+BD.analyze = analyze;
+
+function analyzeNarrative(verses, chars){
+  const segs = segmentScenes(verses);
+  const intensity = verses.map(v => {
+    const t = low(v.flat); let s = 0;
+    ['nầy','kìa','behold'].forEach(w=>{ if(t.includes(w)) s+=1.2; });
+    ['sợ','kinh hãi','sấp mặt','khóc','giận','la lớn','kêu lớn','chết','giết'].forEach(w=>{ if(t.includes(w)) s+=1; });
+    if(/tiếng (?:từ|ở) trong đám mây|tiếng từ trời|tiếng từ trong mây|đức giê-hô-va phán|thiên sứ/.test(t)) s += 1.5;
+    s += (v.flat.match(/!/g)||[]).length*.5;
+    return s;
+  });
+  const scenes = segs.map(([a,b],i) => {
+    const vs = verses.slice(a,b+1);
+    const text = vs.map(v=>v.flat).join(' ');
+    const who = chars.filter(c => vs.some(v=>c.refs.includes(vref(v)))).slice(0,5).map(c=>c.name);
+    const inten = vs.reduce((s,_,k)=>s+intensity[a+k],0)/vs.length;
+    const first = vs[0].flat.replace(/[“”"]/g,'');
+    return { n:i+1, range: vrange(vs[0], vs[vs.length-1]), title: first.split(/[,;:.]/)[0].slice(0,48), event: first.slice(0,150) + (first.length>150?'…':''), characters: who, place:'', time:'', intensity: inten, tension: 0, emotion:'', theology:'' };
+  });
+  // cao trào = cảnh có cường độ cao nhất (không phải cảnh đầu)
+  let ci = scenes.length>2 ? scenes.slice(1).reduce((bi,s,i)=> s.intensity > scenes[bi].intensity ? i+1 : bi, 1) : scenes.length-1;
+  if(scenes.length>3 && ci===scenes.length-1 && scenes[ci].intensity <= scenes[ci-1].intensity*1.1) ci = scenes.length-2;
+  scenes.forEach((s,i) => {
+    const base = i<=ci ? 2 + 7*(i/(ci||1)) : 9 - 6*((i-ci)/((scenes.length-1-ci)||1));
+    s.tension = Math.max(1, Math.min(10, Math.round(base + Math.min(1.5, s.intensity*.4))));
+  });
+  scenes[ci].tension = 10;
+  const stageNames = ['Bối cảnh','Sự kiện mở đầu','Biến cố gây xung đột','Phát triển xung đột','Cao trào','Giải quyết','Kết quả','Kết thúc'];
+  const plot = scenes.map((s,i) => {
+    let st;
+    if(i===0) st = 'Bối cảnh';
+    else if(i===ci) st = 'Cao trào';
+    else if(i<ci) st = i===1 ? (ci>2?'Biến cố gây xung đột':'Phát triển xung đột') : 'Phát triển xung đột';
+    else st = i===scenes.length-1 ? 'Kết thúc' : (i===ci+1 ? 'Giải quyết' : 'Kết quả');
+    return { stage: st, range: s.range, text: s.title };
+  });
+  const dlg = dialogue(verses, chars);
+  const characters = chars.slice(0,8).map(c => ({ name:c.name, role:'', note:`${c.count} lần nhắc tên · ${dlg.bySpeaker[c.name]||0} lời nói`, speaks: dlg.bySpeaker[c.name]||0, refs:c.refs }));
+  // quan hệ: cùng xuất hiện + nói với
+  const relations = [];
+  dlg.speeches.forEach(sp => { if(sp.speaker && sp.to){ const tgt = chars.find(c => low(sp.to).includes(low(c.name))) || chars.find(c=>sp.to.toLowerCase().includes(c.name.toLowerCase().split(' ').pop())); if(tgt && tgt.name!==sp.speaker) relations.push({ from: sp.speaker, to: tgt.name, label: 'nói với', ref: sp.ref }); } });
+  const top = characters.slice(0,6).map(c=>c.name);
+  for(let i=0;i<top.length;i++) for(let j=i+1;j<top.length;j++){
+    const a = chars.find(c=>c.name===top[i]), b = chars.find(c=>c.name===top[j]);
+    const shared = a.refs.filter(r=>b.refs.includes(r)).length;
+    if(shared && !relations.some(r=>(r.from===top[i]&&r.to===top[j])||(r.from===top[j]&&r.to===top[i]))) relations.push({ from: top[i], to: top[j], label: `cùng xuất hiện ${shared} câu`, weak: true });
+  }
+  // lời bình của người kể (Bar-Efrat): câu giải thích
+  const asides = verses.filter(v => /(\(|vì (?:họ|người|ông|các ngài)|ấy là|nghĩa là|tức là|vì chưng|bởi chưng|for they|which means)/i.test(v.flat) && !/rằng\s*:/.test(v.flat.slice(0,30))).map(v=>({ ref: vref(v), text: v.flat.slice(0,120) }));
+  const techniques = [];
+  if(dlg.ratio > .35) techniques.push({ name:'Đối thoại chiếm ưu thế', ref:'', note:`Khoảng ${Math.round(dlg.ratio*100)}% số chữ là lời nói trực tiếp. Alter: đối thoại là công cụ chính bày tỏ nhân vật.` });
+  const behold = verses.filter(v=>/(^|\s)(nầy|kìa)[,\s]/i.test(v.flat));
+  if(behold.length) techniques.push({ name:'“Nầy / Kìa” (hinneh)', ref: behold.map(vref).join(', '), note:'Người kể chuyển sang điểm nhìn của nhân vật, kéo người đọc vào khoảnh khắc (Bar-Efrat ch.1).' });
+  if(asides.length) techniques.push({ name:'Lời giải thích của người kể', ref: asides.map(a=>a.ref).join(', '), note:'Người kể lộ diện để giải thích: chỗ này thường là chìa khóa hiểu câu chuyện.' });
+  return { scenes, climaxIndex: ci, plot, characters, relations, dialogue: dlg, narratorAsides: asides, techniques, outline: scenes.map(s=>({ range:s.range, label:`Cảnh ${s.n}`, summary:s.title })) };
+}
+
+function analyzePoetry(verses, ref){
+  const lines = verses.map(v => {
+    const c = cola(v);
+    const types = []; for(let i=1;i<c.length;i++) types.push(parallelType(c[i-1], c[i]));
+    return { ref: vref(v), cola: c, type: types[0] ? types[0][0] : '', key: types[0] ? types[0][1] : '' };
+  });
+  const tally = {}; lines.forEach(l=>{ if(l.type) tally[l.type]=(tally[l.type]||0)+1; });
+  // loại thơ
+  let psalmType = '', psalmBasis = '';
+  if(ref && ref.book.code==='PSA'){ for(const k in PSALM_TYPES){ if(PSALM_TYPES[k].includes(ref.c1)){ psalmType = k; psalmBasis = `Thi Thiên ${ref.c1} thường được xếp vào nhóm “${k}”`; break; } } }
+  if(!psalmType){
+    const t = low(verses.map(v=>v.flat).join(' ')); let best=null, bs=0;
+    for(const k in PSALM_CUES){ const s = PSALM_CUES[k].reduce((a,w)=>a+countOf(t,w),0); if(s>bs){ bs=s; best=k; } }
+    if(best){ psalmType = best; psalmBasis = 'gợi ý từ từ khóa trong bài'; }
+  }
+  // giọng nói / đổi ngôi
+  const voice = verses.map(v => { const t=' '+low(v.flat)+' ';
+    if(/chúa ôi|đức giê-hô-va ôi|lạy chúa|của chúa|chúa đã|chúa là|cầu xin chúa|xin chúa/.test(t)) return { ref:vref(v), v:'Nói với Chúa' };
+    if(/\s(tôi|ta|linh hồn tôi)\s/.test(t)) return { ref:vref(v), v:'Lời người thờ phượng (tôi)' };
+    if(/hỡi |hãy /.test(t)) return { ref:vref(v), v:'Kêu gọi cộng đồng' };
+    return { ref:vref(v), v:'Mô tả / dạy dỗ' }; });
+  const imagery = []; verses.forEach(v => IMAGES.forEach(([w,m]) => { if(new RegExp('(^|\\s)'+w+'(\\s|,|;|\\.|$)','i').test(v.flat) && !imagery.some(x=>x.image===w)) imagery.push({ image:w, ref:vref(v), meaning:m }); }));
+  const contrasts = lines.filter(l=>l.key==='antithetic').map(l=>({ ref:l.ref, a:l.cola[0], b:l.cola.slice(1).join(' ') }));
+  const refrain = []; const seen = {}; lines.forEach(l=>l.cola.forEach(c=>{ const k=norm(c); if(k.length>12){ if(seen[k]) refrain.push({ text:c, refs:[seen[k], l.ref] }); else seen[k]=l.ref; } }));
+  return { lines, parallelTally: tally, psalmType, psalmBasis, voice, imagery: imagery.slice(0,8), contrasts, refrains: refrain, outline: stanzas(verses) };
+}
+function stanzas(verses){
+  // chia khổ theo đổi giọng / dòng trống; mặc định 2–4 khổ
+  const n = verses.length; if(n<=3) return [{ range: vrange(verses[0], verses[n-1]), label:'Khổ 1', summary: verses[0].flat.slice(0,60) }];
+  const k = n<=8 ? 2 : n<=16 ? 3 : 4; const size = Math.ceil(n/k); const out=[];
+  for(let i=0;i<n;i+=size){ const vs = verses.slice(i,i+size); out.push({ range: vrange(vs[0], vs[vs.length-1]), label:`Khối ${out.length+1}`, summary: vs[0].flat.split(/[;:,.]/)[0].slice(0,60) }); }
+  return out;
+}
+
+function analyzeProphecy(verses){
+  const FORMS = [
+    ['Công thức sứ giả', /đức giê-hô-va (vạn quân )?phán như vầy|lời của đức giê-hô-va|thus says the lord|đức giê-hô-va phán/i],
+    ['Khốn thay (woe)', /khốn thay|woe/i],
+    ['Buộc tội', /\bvì (các ngươi|chúng nó|nó|dân nầy|ngươi)|bởi (các ngươi|chúng nó) đã|because you/i],
+    ['Tuyên án', /\bvậy nên|cho nên|therefore/i],
+    ['Kêu gọi ăn năn', /hãy trở lại|hãy ăn năn|hãy tìm|hãy rửa|return to/i],
+    ['Lời cứu rỗi / an ủi', /chớ sợ|hãy yên ủi|ta sẽ cứu|ta sẽ đem|ta sẽ phục hồi|fear not|comfort/i],
+    ['Ngày của Đức Giê-hô-va', /trong ngày đó|ngày của đức giê-hô-va|những ngày sau rốt|in that day/i],
+    ['Kiện tụng giao ước', /hãy nghe|hỡi các từng trời|hãy lắng tai|hear, o/i]
+  ];
+  const oracles = verses.map(v => ({ ref: vref(v), forms: FORMS.filter(([n,re])=>re.test(v.flat)).map(f=>f[0]), speaker: /\bta\s+(sẽ|đã|là|phán)|\bta\b/.test(low(v.flat)) ? 'Đức Chúa Trời (ngôi thứ nhất)' : 'Nhà tiên tri', text: v.flat }));
+  // chia đơn vị theo công thức sứ giả
+  const units=[]; let cur=null;
+  oracles.forEach((o,i) => { if(!cur || o.forms.includes('Công thức sứ giả') || o.forms.includes('Khốn thay (woe)')){ cur = { start:i, end:i, forms:new Set(o.forms) }; units.push(cur); } else { cur.end=i; o.forms.forEach(f=>cur.forms.add(f)); } });
+  const outline = units.map((u,k)=>({ range: vrange(verses[u.start], verses[u.end]), label:`Đơn vị ${k+1}`, summary: [...u.forms].join(' · ') || verses[u.start].flat.slice(0,60) }));
+  const tally = {}; oracles.forEach(o=>o.forms.forEach(f=>tally[f]=(tally[f]||0)+1));
+  return { oracles, formTally: tally, outline };
+}
+function analyzeWisdom(verses){
+  const FORMS = [
+    ['Đối nghịch', /\b(nhưng|còn|song)\b/i], ['Thà… hơn (so sánh giá trị)', /\bthà\b|hơn là|better/i], ['Số đếm', /(có (sáu|bảy|ba|bốn|hai) (điều|vật|sự))|(ba|bốn) điều/i],
+    ['Lời khuyên (con ơi)', /hỡi con|con ơi|my son/i], ['Mệnh lệnh', /\b(hãy|chớ)\b/i], ['So sánh hình ảnh', /\b(như|khác nào|thể ấy)\b/i], ['Câu hỏi suy ngẫm', /\?/]
+  ];
+  const TYPES = [['Người khôn ngoan','khôn'],['Kẻ ngu dại','dại'],['Kẻ lười biếng','lười'],['Người siêng năng','siêng'],['Người công bình','công bình'],['Kẻ ác','ác'],['Kẻ nhạo báng','nhạo báng'],['Người nghèo','nghèo'],['Người giàu','giàu'],['Đức Giê-hô-va','đức giê-hô-va']];
+  const sayings = verses.map(v => ({ ref: vref(v), forms: FORMS.filter(([n,re])=>re.test(v.flat)).map(f=>f[0]), cola: cola(v), text: v.flat }));
+  const types = TYPES.map(([n,w]) => ({ name:n, refs: verses.filter(v=>low(v.flat).includes(w)).map(vref) })).filter(t=>t.refs.length);
+  const tally = {}; sayings.forEach(s=>s.forms.forEach(f=>tally[f]=(tally[f]||0)+1));
+  return { sayings, formTally: tally, typesOfPeople: types, outline: stanzas(verses) };
+}
+function analyzeApocalyptic(verses){
+  const symbols = [];
+  verses.forEach(v => BD.SYMBOLS.forEach(([s,m]) => { if(new RegExp('(^|[\\s,(“])'+s+'([\\s,.;:!?)”]|$)','i').test(v.flat) && !symbols.some(x=>x.symbol===s || x.symbol.includes(s))) symbols.push({ symbol:s, ref:vref(v), meaning:m, basis:'nghĩa thường gặp (gốc Cựu Ước)' }); }));
+  const visions = verses.filter(v=>/tôi thấy|tôi nhìn xem|tôi nhìn|i saw|i looked|khải tượng|chiêm bao/i.test(v.flat)).map(v=>({ ref:vref(v), text:v.flat.slice(0,120) }));
+  const interp = verses.filter(v=>/nghĩa là|ấy là|tức là|là (bảy|bốn|mười|các)|means|are the/i.test(v.flat)).map(v=>({ ref:vref(v), text:v.flat.slice(0,120) }));
+  return { symbols: symbols.slice(0,12), visions, interpretations: interp, outline: stanzas(verses) };
+}
+function analyzeEpistle(verses){
+  const CONN = [['vậy','Kết luận / áp dụng'],['cho nên','Kết luận'],['vì','Lý do'],['bởi','Lý do'],['nhưng','Tương phản'],['song','Tương phản'],['vả','Thêm ý'],['thật vậy','Xác nhận'],['còn','Chuyển ý'],['để','Mục đích'],['hầu cho','Mục đích'],['therefore','Kết luận'],['for','Lý do'],['but','Tương phản']];
+  const flow = verses.map(v => { const t = low(v.flat).replace(/^[“"]/,''); const c = CONN.find(([w])=>t.startsWith(w+' ')||t.startsWith(w+',')); const imp = (t.match(/\b(hãy|chớ|phải)\b/g)||[]).length; return { ref:vref(v), connector: c?c[0]:'', move: c?c[1]:'', mood: imp? 'Mệnh lệnh' : 'Trình bày (chỉ định)', text:v.flat }; });
+  const imperatives = flow.filter(f=>f.mood==='Mệnh lệnh').length;
+  return { flow, imperatives, outline: stanzas(verses) };
+}
+function analyzeLaw(verses){
+  const laws = verses.map(v => { const t = low(v.flat); const kind = /\bnếu\b|khi nào ai|if a/.test(t) ? 'Luật tình huống (nếu…)' : /\b(chớ|phải|you shall)\b/.test(t) ? 'Luật tuyệt đối (chớ / phải)' : 'Mô tả / nghi thức'; const motive = /vì ta là đức giê-hô-va|ta là đức giê-hô-va|vì ngươi đã|hãy nhớ|for i am the lord/.test(t); const penalty = /xử tử|bị giết|truất khỏi|phải chết|put to death/.test(t); return { ref:vref(v), kind, motive, penalty, text:v.flat }; });
+  return { laws, outline: stanzas(verses) };
+}
+function structureGuess(verses, outline){
+  if(verses.length < 4) return null;
+  const words = v => new Set(tokens(v.flat.replace(/\p{Lu}\p{Ll}*(?:-\p{Ll}+)*/gu,' ')).filter(w=>!STOP.has(w) && w.length>2));
+  const a = words(verses[0]), z = words(verses[verses.length-1]);
+  const shared = [...a].filter(w=>z.has(w));
+  const res = { type: 'linear', items: [], note: '' };
+  if(shared.length){ res.type = 'inclusio'; res.note = `Câu đầu và câu cuối cùng có: “${shared.slice(0,4).join('”, “')}” – có thể là khung bao (inclusio). Gợi ý tự động, cần kiểm chứng.`; res.items = [{ label:'A', text: verses[0].flat.slice(0,90), range: vref(verses[0]) }, { label:'A′', text: verses[verses.length-1].flat.slice(0,90), range: vref(verses[verses.length-1]) }]; }
+  // thử đối xứng giữa các đơn vị
+  if(outline && outline.length >= 4){
+    res.note += (res.note?' ':'') + 'Hãy thử so các đơn vị đầu–cuối để tìm cấu trúc đảo ngược (chiasm).';
+  }
+  return res;
+}
+})();
