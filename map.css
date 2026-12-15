@@ -28,8 +28,10 @@
 .mast2 h1{font-size:14pt;margin:0}
 .mast2 .in{gap:4mm}
 
-.grid{flex:1;display:grid;grid-template-columns:repeat(12,1fr);gap:2.4mm;padding:2.6mm 4mm 0 4mm;align-content:start}
-.panel{background:var(--card);border-radius:2mm;border:.35mm solid var(--line);padding:0 2.4mm 2.2mm;position:relative;overflow:hidden}
+.grid{flex:1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2.4mm;padding:2.6mm 4mm 0 4mm;align-content:start}
+.panel{background:var(--card);border-radius:2mm;border:.35mm solid var(--line);padding:0 2.4mm 2.2mm;position:relative;overflow:hidden;min-width:0}
+.panel svg{max-width:100%;height:auto}
+.fl .q{overflow-wrap:anywhere}
 .ph{display:inline-flex;align-items:center;gap:1.6mm;margin:0 0 1.6mm -2.4mm;padding:1.1mm 3.2mm 1.1mm 2.4mm;border-radius:0 0 2.2mm 0;color:#fff;font-weight:800;font-size:7.8pt;letter-spacing:.06em;text-transform:uppercase;background:var(--navy)}
 .ph i{font-style:normal;background:rgba(255,255,255,.22);border-radius:1mm;padding:0 1.2mm;font-size:6.4pt;letter-spacing:0}
 .c-gold .ph{background:var(--gold)} .c-red .ph{background:var(--red)} .c-teal .ph{background:var(--teal)}
@@ -71,9 +73,9 @@
 
 /* chiasm */
 .ch{display:flex;flex-direction:column;gap:.6mm}
-.cr{display:grid;grid-template-columns:5mm 8mm 1fr;align-items:center;border-radius:1.2mm;padding:.55mm 1.4mm;font-size:6.6pt;line-height:1.2}
+.cr{display:grid;grid-template-columns:5mm 11mm 1fr;align-items:center;border-radius:1.2mm;padding:.55mm 1.4mm;font-size:6.6pt;line-height:1.2}
 .cr .k{font-weight:900;font-size:8.6pt}
-.cr .c{font-weight:800;font-size:6.2pt;color:var(--mute)}
+.cr .c{font-weight:800;font-size:6.2pt;color:var(--mute);white-space:nowrap}
 .pA{background:#EEF1F5}.pA .k{color:var(--navy)}
 .pB{background:var(--gold-t)}.pB .k{color:#8A5A10}
 .pC{background:var(--teal-t)}.pC .k{color:var(--teal)}

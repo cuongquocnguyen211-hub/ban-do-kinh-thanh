@@ -173,8 +173,8 @@ function keywords(verses, extraStop){
 }
 
 /* ---------- nhân vật ---------- */
-const DIVINE = [['Đức Chúa Jêsus','Chúa Jêsus'],['Jêsus','Chúa Jêsus'],['Jesus','Chúa Jêsus'],['Đức Giê-hô-va','Đức Giê-hô-va'],['Đức Chúa Trời','Đức Chúa Trời'],['Đức Thánh Linh','Đức Thánh Linh'],['Thánh Linh','Đức Thánh Linh'],['Đức Chúa Cha','Đức Chúa Cha'],['the LORD','Đức Giê-hô-va'],['God','Đức Chúa Trời'],['tiếng từ trong mây','Đức Chúa Cha (tiếng từ mây)'],['tiếng từ trời','Đức Chúa Cha (tiếng từ trời)']];
-const GROUPS = ['các môn đồ','môn đồ','đoàn dân','dân chúng','dân sự','thầy thông giáo','thầy tế lễ','các trưởng lão','quân lính','thiên sứ','tiên tri','người pha-ri-si','người sa-đu-sê','vua','hoàng hậu','tôi tớ','con trai','con gái','người đàn bà','đàn bà','người nữ','người nam','cha','mẹ','anh','chồng','vợ'];
+const DIVINE = [['Đấng Rất Cao','Đấng Rất Cao'],['Đấng Thượng Cổ','Đấng Thượng Cổ'],['Đức Chúa Jêsus','Chúa Jêsus'],['Jêsus','Chúa Jêsus'],['Jesus','Chúa Jêsus'],['Đức Giê-hô-va','Đức Giê-hô-va'],['Đức Chúa Trời','Đức Chúa Trời'],['Đức Thánh Linh','Đức Thánh Linh'],['Thánh Linh','Đức Thánh Linh'],['Đức Chúa Cha','Đức Chúa Cha'],['the LORD','Đức Giê-hô-va'],['God','Đức Chúa Trời'],['tiếng từ trong mây','Đức Chúa Cha (tiếng từ mây)'],['tiếng từ trời','Đức Chúa Cha (tiếng từ trời)']];
+const GROUPS = ['các môn đồ','môn đồ','đoàn dân','dân chúng','dân sự','thầy thông giáo','thầy tế lễ','các trưởng lão','quân lính','thiên sứ','tiên tri','người pha-ri-si','người sa-đu-sê','vua','hoàng hậu','tôi tớ','con trai','con gái','người đàn bà','đàn bà','người nữ','loài người','cha','mẹ','anh','chồng','vợ'];
 const NOTNAME = new Set(['Chúa','Ngài','Đức','Đấng','Ta','Tôi','Hỡi','Vả','Song','Nhưng','Vậy','Khi','Bấy','Lúc','Rồi','Đoạn','Nầy','Kìa','Ấy','Vì','Bởi','Nếu','Còn','Hãy','Chớ','Phước','Khốn','Sáu','Ba','Hai','Một','Bảy','Mười','Sau','Kế','Đang','Lại','Người','Các','Những','Con','Thầy','Kẻ','Ai','Sao','Thật','Quả','Thì','Mà','Chẳng','Không','Có','Đã','Sẽ','Như','Này','Cho','Trong','Từ','Tại','Ở','Đến','Đi','Lên','Xuống','Ra','Vào','Đây','Thưa','Phán','Nói','Đáp','Hỏi','Ngươi','Chúng','Họ','Nó','Anh','Em','Lạy','Linh','Thánh','Trời','Cha','Xin','Bèn','Song','Amen','A-men','Sê-la','Ha-lê-lu-gia','The','And','Then','When','He','She','They','I','But','For','Now','In','So']);
 function characters(verses){
   const counts = {}, inVerse = {};
@@ -185,7 +185,7 @@ function characters(verses){
     // tên phiên âm có gạch nối: Phi-e-rơ, Môi-se, Giê-ru-sa-lem
     (s.match(/\p{Lu}\p{Ll}*(?:-\p{Ll}+)+/gu)||[]).forEach(n => { if(!NOTNAME.has(n)) add(n,v); });
     // tên một âm tiết viết hoa không đứng đầu câu: Giăng, Gióp, Lót
-    (s.match(/(?<=[\p{Ll},]\s)\p{Lu}\p{Ll}+(?=[\s,.;:!?])/gu)||[]).forEach(n => { if(!NOTNAME.has(n)) add(n,v); });
+    (s.match(/(?<=\p{Ll}\s)\p{Lu}\p{Ll}+(?=[\s,.;:!?])/gu)||[]).forEach(n => { if(!NOTNAME.has(n)) add(n,v); });
     GROUPS.forEach(g => { if(low(s).includes(' '+g+' ') || low(s).includes(' '+g+',')){ const nm = g.replace(/^các /,'').replace(/^người /,'người '); add(nm.charAt(0).toUpperCase()+nm.slice(1), v); } });
   });
   // bỏ địa danh thường gặp (sẽ đưa vào bối cảnh)
@@ -269,6 +269,15 @@ function segmentScenes(verses, want){
   // nếu quá ít điểm cắt, chia đều
   if(cuts.length < Math.min(target-1, 2)){ const step = verses.length/target; for(let k=1;k<target;k++) cuts.push(Math.round(k*step)); }
   cuts = uniq(cuts).filter(i=>i>0 && i<verses.length).sort((a,b)=>a-b);
+  // cảnh quá dài: tách tiếp tại câu có dấu hiệu mạnh nhất (hoặc ở giữa)
+  const maxLen = Math.max(6, Math.ceil(verses.length/4));
+  for(let guard=0; guard<6; guard++){
+    const b = [0, ...cuts, verses.length]; let done = true;
+    for(let k=0;k<b.length-1;k++){ const a0=b[k], a1=b[k+1]; if(a1-a0 > maxLen){
+      let bi = -1, bs = -1; for(let i=a0+2;i<=a1-2;i++){ const sc = score[i] + (1 - Math.abs((i-a0)/(a1-a0)-.5)); if(sc>bs){ bs=sc; bi=i; } }
+      if(bi>0){ cuts.push(bi); cuts.sort((x,y)=>x-y); done=false; break; } } }
+    if(done) break;
+  }
   const out = []; let st = 0; cuts.forEach(c => { out.push([st,c-1]); st=c; }); out.push([st, verses.length-1]);
   return out.filter(([a,b])=>b>=a);
 }
@@ -353,8 +362,44 @@ function analyze(refStr, text, forcedGenre){
 }
 BD.analyze = analyze;
 
+
+/* ---------- điệp khúc (refrain) và công thức mở đầu lặp lại ---------- */
+function findRepeats(verses){
+  const res = { refrain:null, formula:null };
+  if(verses.length < 5) return res;
+  const toks = verses.map(v=>tokens(v.flat));
+  for(let n=8;n>=4 && !res.refrain;n--){
+    const where = {};
+    toks.forEach((t,i)=>{ const seen = new Set(); for(let k=0;k+n<=t.length;k++){ if(k+n < t.length-3) continue; const g=t.slice(k,k+n).join(' '); if(seen.has(g)) continue; seen.add(g); (where[g]=where[g]||[]).push(i); } });
+    let best=null; for(const g in where){ const w=where[g]; if(w.length>=3 && (!best || w.length>best.idx.length)) best={ text:g, idx:w }; }
+    if(best) res.refrain = best;
+  }
+  const open = {};
+  toks.forEach((t,i)=>{ for(let k=0;k<=1;k++){ const g=t.slice(k,k+4).join(' '); if(g.split(' ').length===4) (open[g]=open[g]||new Set()).add(i); } });
+  let bf=null; for(const g in open){ const w=[...open[g]]; if(w.length>=3 && (!bf || w.length>bf.idx.length)) bf={ text:g, idx:w.sort((a,b)=>a-b) }; }
+  res.formula = bf;
+  // công thức ngắn 3 chữ ở đầu câu (dùng để tách phần mở đầu)
+  const o3 = {}; toks.forEach((t,i)=>{ if(t.length>=3){ const g=t.slice(0,3).join(' '); (o3[g]=o3[g]||[]).push(i); } });
+  let b3=null; for(const g in o3){ if(o3[g].length>=3 && (!b3 || o3[g].length>b3.idx.length)) b3={ text:g, idx:o3[g] }; }
+  res.opener = b3;
+  return res;
+}
+const ORD_VI = /ngày thứ (\S+?)[.,;:]?(?:\s|$)/i, ORD_EN = /\b(first|second|third|fourth|fifth|sixth|seventh) day/i;
+const CONFLICT = ['sợ','kinh hãi','giận','chết','giết','khóc','chống','ghét','đánh','kêu la','phạm tội','tội lỗi','cám dỗ','rủa sả','trốn','lừa','ganh','đuổi','bắt','fear','afraid','angry','wrath','kill','slew','dead','die','wept','sin','tempt','curse','fled','hid'];
 function analyzeNarrative(verses, chars){
-  const segs = segmentScenes(verses);
+  const rep = findRepeats(verses);
+  let segs = segmentScenes(verses), byRefrain = false;
+  if(rep.refrain && rep.refrain.idx.length >= 3){
+    byRefrain = true; segs = []; let st = 0;
+    rep.refrain.idx.forEach(i => { if(i >= st){ segs.push([st,i]); st = i+1; } });
+    if(st < verses.length) segs.push([st, verses.length-1]);
+    // tách phần mở đầu nằm trước công thức lặp lại đầu tiên (vd. Sáng 1:1-2)
+    const f = rep.opener && !rep.opener.idx.includes(0) && rep.opener.idx.find(i => i>0 && i<=segs[0][1]);
+    if(f){ segs.splice(0,1,[0,f-1],[f,segs[0][1]]); }
+  }
+  const allText = low(verses.map(v=>v.flat).join(' '));
+  const conflictHits = CONFLICT.reduce((a,w)=>a+countOf(allText,w),0);
+  const pattern = byRefrain || conflictHits < 2;
   const intensity = verses.map(v => {
     const t = low(v.flat); let s = 0;
     ['nầy','kìa','behold'].forEach(w=>{ if(t.includes(w)) s+=1.2; });
@@ -369,11 +414,20 @@ function analyzeNarrative(verses, chars){
     const who = chars.filter(c => vs.some(v=>c.refs.includes(vref(v)))).slice(0,5).map(c=>c.name);
     const inten = vs.reduce((s,_,k)=>s+intensity[a+k],0)/vs.length;
     const first = vs[0].flat.replace(/[“”"]/g,'');
-    return { n:i+1, range: vrange(vs[0], vs[vs.length-1]), title: first.split(/[,;:.]/)[0].slice(0,48), event: first.slice(0,150) + (first.length>150?'…':''), characters: who, place:'', time:'', intensity: inten, tension: 0, emotion:'', theology:'' };
+    const lead = /^(?:vả lại|vả|đoạn|vậy|nầy|kìa|bấy giờ|rồi|song|nhưng|and|then|now|behold|so)\s*,?\s*/i;
+    const parts = first.replace(lead,'').split(/[,;:.]/).map(x=>x.trim()).filter(Boolean);
+    let title = parts[0] || first; if(title.length < 14 && parts[1]) title += ', ' + parts[1];
+    title = title.charAt(0).toUpperCase() + title.slice(1); if(title.length > 52) title = title.slice(0,50).replace(/\s+\S*$/,'') + '…';
+    if(byRefrain){ const om = text.match(ORD_VI) || text.match(ORD_EN);
+      if(om) title = /day/i.test(om[0]) ? 'The '+om[1].toLowerCase()+' day' : 'Ngày thứ '+om[1];
+      else if(i===0 && segs.length>1) title = BD.lang==='en' ? 'Prologue' : 'Mở đầu'; }
+    return { n:i+1, range: vrange(vs[0], vs[vs.length-1]), title, event: first.slice(0,150) + (first.length>150?'…':''), characters: who, place:'', time:'', intensity: inten, tension: 0, emotion:'', theology:'' };
   });
   // cao trào = cảnh có cường độ cao nhất (không phải cảnh đầu)
   let ci = scenes.length>2 ? scenes.slice(1).reduce((bi,s,i)=> s.intensity > scenes[bi].intensity ? i+1 : bi, 1) : scenes.length-1;
   if(scenes.length>3 && ci===scenes.length-1 && scenes[ci].intensity <= scenes[ci-1].intensity*1.1) ci = scenes.length-2;
+  if(pattern){ // văn không có xung đột: đỉnh điểm = đơn vị được viết dài nhất (thường là điểm nhấn của người kể)
+    const len = segs.map(([a,b])=>b-a+1); ci = len.reduce((bi,l,i)=> l >= len[bi] && i>0 ? i : bi, scenes.length>1?1:0); }
   scenes.forEach((s,i) => {
     const base = i<=ci ? 2 + 7*(i/(ci||1)) : 9 - 6*((i-ci)/((scenes.length-1-ci)||1));
     s.tension = Math.max(1, Math.min(10, Math.round(base + Math.min(1.5, s.intensity*.4))));
@@ -382,6 +436,7 @@ function analyzeNarrative(verses, chars){
   const stageNames = ['Bối cảnh','Sự kiện mở đầu','Biến cố gây xung đột','Phát triển xung đột','Cao trào','Giải quyết','Kết quả','Kết thúc'];
   const plot = scenes.map((s,i) => {
     let st;
+    if(pattern){ st = i===ci ? (i===scenes.length-1 ? 'Đỉnh điểm · kết thúc' : 'Đỉnh điểm') : i===0 ? 'Mở đầu' : i===scenes.length-1 ? 'Kết thúc' : 'Tiến triển'; return { stage: st, range: s.range, text: s.title }; }
     if(i===0) st = 'Bối cảnh';
     else if(i===ci) st = 'Cao trào';
     else if(i<ci) st = i===1 ? (ci>2?'Biến cố gây xung đột':'Phát triển xung đột') : 'Phát triển xung đột';
@@ -401,12 +456,18 @@ function analyzeNarrative(verses, chars){
   }
   // lời bình của người kể (Bar-Efrat): câu giải thích
   const asides = verses.filter(v => /(\(|vì (?:họ|người|ông|các ngài)|ấy là|nghĩa là|tức là|vì chưng|bởi chưng|for they|which means)/i.test(v.flat) && !/rằng\s*:/.test(v.flat.slice(0,30))).map(v=>({ ref: vref(v), text: v.flat.slice(0,120) }));
+  if(rep.refrain){ const rr = new Set(rep.refrain.idx.map(i=>vref(verses[i]))); for(let k=asides.length-1;k>=0;k--) if(rr.has(asides[k].ref)) asides.splice(k,1); }
   const techniques = [];
   if(dlg.ratio > .35) techniques.push({ name:'Đối thoại chiếm ưu thế', ref:'', note:`Khoảng ${Math.round(dlg.ratio*100)}% số chữ là lời nói trực tiếp. Alter: đối thoại là công cụ chính bày tỏ nhân vật.` });
   const behold = verses.filter(v=>/(^|\s)(nầy|kìa)[,\s]/i.test(v.flat));
   if(behold.length) techniques.push({ name:'“Nầy / Kìa” (hinneh)', ref: behold.map(vref).join(', '), note:'Người kể chuyển sang điểm nhìn của nhân vật, kéo người đọc vào khoảnh khắc (Bar-Efrat ch.1).' });
   if(asides.length) techniques.push({ name:'Lời giải thích của người kể', ref: asides.map(a=>a.ref).join(', '), note:'Người kể lộ diện để giải thích: chỗ này thường là chìa khóa hiểu câu chuyện.' });
-  return { scenes, climaxIndex: ci, plot, characters, relations, dialogue: dlg, narratorAsides: asides, techniques, outline: scenes.map(s=>({ range:s.range, label:`Cảnh ${s.n}`, summary:s.title })) };
+  if(rep.refrain){ const r = rep.refrain;
+    techniques.unshift({ name:'Điệp khúc (refrain)', ref: r.idx.map(i=>vref(verses[i])).join(', '), note:`“${r.text}…” lặp lại ${r.idx.length} lần. Điệp khúc chia bản văn thành từng nhịp và cho thấy trật tự người kể muốn nhấn mạnh (Bar-Efrat ch.5).` }); }
+  if(rep.formula && rep.formula.idx.length>=3) techniques.push({ name:'Công thức mở đầu lặp lại', ref: rep.formula.idx.map(i=>vref(verses[i])).join(', '), note:`“${rep.formula.text}…” mở đầu ${rep.formula.idx.length} câu. Hãy để ý chỗ công thức thay đổi: đó thường là điểm nhấn.` });
+  let structure = null;
+  if(byRefrain){ structure = { type:'parallel', items: scenes.map((s,i)=>({ label: String.fromCharCode(65+i), range:s.range, text: s.title + ' · ' + s.event.slice(0,70) + (s.event.length>70?'…':''), level:0 })), note:`Bản văn được chia theo điệp khúc “${rep.refrain.text}…” (${rep.refrain.idx.length} lần). Hãy so các đơn vị với nhau để tìm cặp song song. Gợi ý tự động, cần kiểm chứng.` }; }
+  return { plotMode: pattern ? 'pattern' : 'conflict', structure, scenes, climaxIndex: ci, plot, characters, relations, dialogue: dlg, narratorAsides: asides, techniques, outline: scenes.map(s=>({ range:s.range, label: pattern ? `Đơn vị ${s.n}` : `Cảnh ${s.n}`, summary:s.title })) };
 }
 
 function analyzePoetry(verses, ref){
@@ -501,6 +562,7 @@ function structureGuess(verses, outline){
   if(outline && outline.length >= 4){
     res.note += (res.note?' ':'') + 'Hãy thử so các đơn vị đầu–cuối để tìm cấu trúc đảo ngược (chiasm).';
   }
+  if(res.type==='linear' && outline && outline.length){ res.items = outline.slice(0,9).map((o,i)=>({ label: o.label || String(i+1), range:o.range, text:o.summary||'', level:0 })); }
   return res;
 }
 })();

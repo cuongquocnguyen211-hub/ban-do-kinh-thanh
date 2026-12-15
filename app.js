@@ -206,3 +206,7 @@ applyLang();
 // cài app offline
 if('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
+/* Khi in: khổ giấy khác màn hình, nên co lại từng trang cho vừa A4 */
+(function(){ const refit = () => { const h = document.getElementById('sheetHost'); if(h && h.firstChild) BD.fitPages(h); };
+  addEventListener('beforeprint', refit); addEventListener('afterprint', refit);
+  try { matchMedia('print').addEventListener('change', refit); } catch(e){} })();

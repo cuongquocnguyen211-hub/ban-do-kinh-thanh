@@ -65,13 +65,13 @@ function plotPanel(m){
     <path d="${d} L${pts[n-1][0]},${bot} L${pts[0][0]},${bot} Z" fill="url(#tg)"/>
     <path d="${d}" fill="none" stroke="#9B2F2F" stroke-width="3"/>
     ${pts.map(([px,py],i)=>`<circle cx="${px}" cy="${py}" r="${i===ci?11:7}" fill="${i===ci?'#C8922E':'#fff'}" stroke="#1B365D" stroke-width="2.5"/><text x="${px}" y="${py+4}" font-size="${i===ci?12:10}" font-weight="900" text-anchor="middle" fill="#1B365D">${i+1}</text>`).join('')}
-    ${pts.map(([px],i)=>`<text x="${px}" y="${bot+18}" font-size="12" font-weight="800" text-anchor="middle" fill="${i===ci?'#9B2F2F':'#1B365D'}">${esc((plot[i]&&plot[i].stage)||'')}</text><text x="${px}" y="${bot+33}" font-size="11" font-weight="700" text-anchor="middle" fill="#C8922E">${esc(S[i].range)}</text>`).join('')}
-    <text x="${padX-24}" y="${top-8}" font-size="11" fill="#5E6675" font-weight="700">căng thẳng ↑</text>
+    ${pts.map(([px],i)=>`<text x="${px}" y="${bot+18}" font-size="${n>6?10.5:12}" font-weight="800" text-anchor="${n>6&&i===0?'start':n>6&&i===n-1?'end':'middle'}" fill="${i===ci?'#9B2F2F':'#1B365D'}">${(n<=6||i===0||i===ci||i===n-1)?esc((plot[i]&&plot[i].stage)||''):''}</text><text x="${px}" y="${bot+33}" font-size="11" font-weight="700" text-anchor="middle" fill="#C8922E">${esc(S[i].range)}</text>`).join('')}
+    <text x="${padX-24}" y="${top-8}" font-size="11" fill="#5E6675" font-weight="700">${m.plotMode==='pattern'?'nhịp tiến triển ↑':'căng thẳng ↑'}</text>
     ${(m.emotionArc||[]).map(e=>{ const i = S.findIndex(s=>s.n===e.scene); if(i<0) return ''; return `<text x="${x(i)}" y="${y(S[i].tension)-16}" font-size="11" text-anchor="middle" fill="#5A3F7C" font-weight="800">${esc(e.emotion)}</text>`; }).join('')}
   </svg>`;
-  const cols = Math.min(n, 6);
+  const cols = n<=7 ? n : Math.ceil(n/2);
   const cards = `<div class="scn" style="grid-template-columns:repeat(${cols},1fr);margin-top:1.4mm">${S.map((s,i)=>`<div class="card ${i===ci?'top':''}"><div class="h"><span class="n">${s.n||i+1}</span><span class="vv">${esc(s.range)}</span></div><div class="t">${esc(s.title)}</div>${esc(s.event||'')}${has(s.characters)?`<div class="meta">👤 ${esc(s.characters.join(', '))}</div>`:''}${s.place?`<div class="meta">📍 ${esc(s.place)}</div>`:''}${s.emotion?`<div class="emo">${esc(s.emotion)}</div>`:''}</div>`).join('')}</div>`;
-  return panel('s12 c-red', `${ph('Đường cốt truyện và hành trình cảm xúc', `${n} cảnh theo thứ tự bản văn`)}${auto(m)}${svg}${cards}`);
+  return panel('s12 c-red', `${ph(m.plotMode==='pattern'?'Đường tiến triển (không có xung đột)':'Đường cốt truyện và hành trình cảm xúc', `${n} ${m.plotMode==='pattern'?'đơn vị':'cảnh'} theo thứ tự bản văn`)}${auto(m)}${svg}${cards}`);
 }
 
 /* ---------- THI CA: đọc theo dòng thơ ---------- */
@@ -146,13 +146,13 @@ function structurePanel(m){
 }
 function relationSvg(m){
   const C = (m.characters||[]).slice(0,7); if(C.length<2) return '';
-  const W=480,H=300,cx=W/2,cy=H/2+6,R=110;
-  const pos = {}; C.forEach((c,i)=>{ const a = -Math.PI/2 + i*2*Math.PI/C.length; pos[c.name] = [cx+R*1.45*Math.cos(a), cy+R*Math.sin(a)]; });
+  const W=480,H=C.length<=3?190:300,cx=W/2,cy=H/2+6,R=C.length<=3?62:110;
+  const pos = {}; C.forEach((c,i)=>{ const a = C.length===2 ? Math.PI*(1-i) : -Math.PI/2 + i*2*Math.PI/C.length; pos[c.name] = [cx+(C.length===2?150:R*1.45)*Math.cos(a), cy+R*Math.sin(a)]; });
   const rel = (m.relations||[]).filter(r=>pos[r.from]&&pos[r.to]);
   const edges = rel.filter(r=>!r.weak || /([2-9]|\d\d) câu/.test(r.label)).map(r=>{ const [x1,y1]=pos[r.from],[x2,y2]=pos[r.to]; return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${r.weak?'#C9CFD8':'#9B2F2F'}" stroke-width="${r.weak?1.5:2.5}" ${r.weak?'stroke-dasharray="4 3"':'marker-end="url(#ar)"'}/><text x="${(x1+x2)/2}" y="${(y1+y2)/2-3}" font-size="10" text-anchor="middle" fill="${r.weak?'#8C93A1':'#9B2F2F'}" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="3">${r.weak?'':esc(r.label)}</text>`; }).join('');
   const maxc = Math.max(1,...C.map(c=>c.count||c.speaks||1));
-  const nodes = C.map((c,i)=>{ const [x,y]=pos[c.name]; const r = 27 + 9*((c.count||1)/maxc); const div = /Chúa|Đức|Giê-hô-va|Cha/.test(c.name);
-    return `<circle cx="${x}" cy="${y}" r="${r}" fill="${div?'#C8922E':(i===0?'#1B365D':'#fff')}" stroke="#1B365D" stroke-width="2"/><text x="${x}" y="${y+3}" font-size="${c.name.length>11?8.5:10.5}" font-weight="800" text-anchor="middle" fill="${div||i===0?'#fff':'#1B365D'}">${esc(c.name.length>16?c.name.slice(0,15)+'…':c.name)}</text>${c.role?`<text x="${x}" y="${y+r+11}" font-size="9" text-anchor="middle" fill="#5E6675">${esc(c.role.slice(0,28))}</text>`:''}`; }).join('');
+  const nodes = C.map((c,i)=>{ const [x,y]=pos[c.name]; const r = 30 + 9*((c.count||1)/maxc); const div = /Chúa|Đức|Giê-hô-va|Cha/.test(c.name);
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="${div?'#C8922E':(i===0?'#1B365D':'#fff')}" stroke="#1B365D" stroke-width="2"/><text x="${x}" y="${y+3}" font-size="${c.name.length>11?9:10.5}" font-weight="800" text-anchor="middle" fill="${div||i===0?'#fff':'#1B365D'}">${esc(c.name.length>16?c.name.slice(0,15)+'…':c.name)}</text>${c.role?`<text x="${x}" y="${y+r+11}" font-size="9" text-anchor="middle" fill="#5E6675">${esc(c.role.slice(0,28))}</text>`:''}`; }).join('');
   return `<svg viewBox="0 0 ${W} ${H}"><defs><marker id="ar" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9B2F2F"/></marker></defs>${edges}${nodes}</svg>`;
 }
 function charPanel(m){
@@ -244,11 +244,10 @@ BD.fitPages = function(root){
   root.querySelectorAll('.page').forEach(p => {
     const g = p.querySelector('.grid'); if(!g) return;
     g.style.zoom = 1; g.style.width = '';
-    for(let k=0;k<4;k++){
-      const over = p.scrollHeight - A4; if(over <= 1) break;
-      const gh = g.getBoundingClientRect().height;
-      const z = Math.max(.72, (parseFloat(g.style.zoom)||1) * (gh - over - 2) / gh);
-      g.style.zoom = z; g.style.width = (100 / z) + '%';
-    }
+    if(p.scrollHeight - A4 <= 1) return;
+    // tìm mức thu nhỏ lớn nhất mà trang vẫn vừa khổ A4
+    let lo = .6, hi = 1;
+    for(let k=0;k<8;k++){ const mid = (lo+hi)/2; g.style.zoom = mid; if(p.scrollHeight - A4 <= 1) lo = mid; else hi = mid; }
+    g.style.zoom = lo;
   });
 };
