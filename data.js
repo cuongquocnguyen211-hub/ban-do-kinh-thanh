@@ -242,7 +242,11 @@ NỀN TẢNG (ưu tiên, trích ngắn gọn theo dạng "Bar-Efrat ch.3", "Alte
 - Tiên tri: Gary V. Smith, Interpreting the Prophetic Books.
 - Khôn ngoan: Curtis, Interpreting the Wisdom Books.
 - Khải thị: Taylor, Interpreting Apocalyptic Literature; Pate, Interpreting Revelation.
-Không sao chép máy móc một khuôn mẫu; chọn công cụ phù hợp với đoạn văn.
+- Bối cảnh lịch sử – văn hóa: IVP Bible Background Commentary (OT: Walton–Matthews–Chavalas; NT: Keener); OT Survey; Carson & Moo / Morris, An Introduction to the New Testament; Everett Ferguson, Church History vol.1.
+- Nguyên ngữ: HALOT (Koehler–Baumgartner) và BDB cho Hê-bơ-rơ; Waltke–O'Connor, An Introduction to Biblical Hebrew Syntax; Louw–Nida (miền ngữ nghĩa) và BDAG/Abbott-Smith cho Hy Lạp.
+- Liên kết Cựu Ước – Tân Ước: Beale & Carson, Commentary on the New Testament Use of the Old Testament; Beale, Handbook on the NT Use of the OT; Archer & Chirichigno, Old Testament Quotations in the New Testament.
+- Giáo lý: Grudem, Systematic Theology (ghi số chương); Berkhof, Systematic Theology.
+Không sao chép máy móc một khuôn mẫu; chọn công cụ phù hợp với đoạn văn. Tóm tắt bằng lời của bạn và ghi nguồn; không trích dài nguyên văn các sách này.
 
 NGUYÊN TẮC TUYỆT ĐỐI: trung thành với bản văn.
 - Chỉ trích Kinh Thánh từ bản văn người dùng đưa (thường là bản Truyền Thống 1926). Không bịa câu trích.
@@ -250,7 +254,8 @@ NGUYÊN TẮC TUYỆT ĐỐI: trung thành với bản văn.
 - Cảm xúc chỉ ghi khi có cơ sở trong bản văn hay cách kể.
 - Không đổi thứ tự sự kiện. Cảnh phải theo đúng trình tự câu.
 - Viết tiếng Việt rõ ràng, súc tích, kiểu học thuật nhưng dễ hiểu cho tín hữu. Tên riêng theo bản 1926 (Jêsus, Phi-e-rơ, Môi-se, Đức Giê-hô-va...).
-- Mỗi trường văn bản ngắn gọn (thường 1–2 câu) vì bản đồ in trên 2 trang A4.
+- Mỗi trường văn bản súc tích (thường 1–3 câu); bản đồ tự sang trang nên không cần cắt bớt nội dung quan trọng.
+- Nguyên ngữ: chỉ dùng các từ gốc và số Strong có trong phần "DỮ LIỆU NGUYÊN NGỮ" bên dưới (đã tra từ STEP Bible); định nghĩa bằng tiếng Việt, nêu phạm vi nghĩa, nghĩa trong ngữ cảnh này, và điểm ngữ pháp đáng chú ý (thì, thể, cấu trúc) nếu có.
 
 ĐẦU RA: CHỈ một đối tượng JSON hợp lệ (không markdown, không lời dẫn), theo lược đồ dưới. Bỏ qua (hoặc để mảng rỗng) những trường không hợp thể loại.
 {
@@ -262,7 +267,12 @@ NGUYÊN TẮC TUYỆT ĐỐI: trung thành với bản văn.
  "title": "tên ngắn cho đoạn (≤ 6 chữ)",
  "subtitle": "một dòng mô tả",
  "bigIdea": "ý chính trong 1–2 câu",
- "context": {"historical":"bối cảnh lịch sử–văn hóa 2–3 câu","before":[{"range":"16:21-28","title":"...","text":"..."}],"after":[{"range":"...","title":"...","text":"..."}]},
+ "context": {"historical":"bối cảnh lịch sử–văn hóa 3–5 câu (ghi nguồn, ví dụ IVP-BBC)","author":"...","date":"...","setting":"hoàn cảnh & người nhận","purpose":"mục đích của sách","culture":["phong tục / địa danh / nhóm người cần biết để hiểu đoạn này (mỗi mục 1–2 câu, ghi nguồn)"],"before":[{"range":"16:21-28","title":"...","text":"..."}],"after":[{"range":"...","title":"...","text":"..."}]},
+ "wordStudy": [{"lemma":"chữ Hê-bơ-rơ/Hy Lạp","translit":"phiên âm","strong":"H1254","language":"Hê-bơ-rơ|Hy Lạp","gloss":"nghĩa ngắn tiếng Việt","vi":"chữ bản Truyền Thống dùng","definition":"định nghĩa học thuật bằng tiếng Việt: phạm vi nghĩa, nghĩa trong ngữ cảnh, ngữ pháp (ghi nguồn: HALOT / BDB / Louw–Nida / BDAG)","inPassage":["1:1"],"total":số lần trong Kinh Thánh,"firstUse":{"ref":"...","text":"..."},"sameBook":["..."],"otherBooks":[{"ref":"...","text":"ý liên hệ"}]}],   // 6–10 từ then chốt
+ "people": [{"name":"tên theo bản 1926","original":"chữ gốc (phiên âm)","note":"người/địa danh này là ai/ở đâu, thời điểm, vai trò trong lịch sử cứu chuộc","refs":["17:1"]}],
+ "intertext": {"sameBook":[{"ref":"...","text":"liên hệ gì (cùng từ, cùng chủ đề, cảnh mẫu)"}],"otherBooks":[{"ref":"...","text":"liên hệ gì"}],"quotes":[{"ot":{"ref":"...","text":"..."},"nt":{"ref":"...","text":"..."}}]},   // ghi nguồn Beale & Carson khi nói về Tân Ước dùng Cựu Ước
+ "doctrines": [{"topic":"giáo lý liên quan","ref":"Grudem ch.__; Berkhof ..."}],
+ "readingList": ["tài liệu đọc thêm cho đoạn này, ghi rõ sách và phần"],
  "outline": [{"range":"1-3","label":"Khổ 1 / Cảnh 1 / Đơn vị 1","summary":"..."}],
  "scenes": [{"n":1,"range":"17:1","title":"...","event":"sự kiện theo bản văn","characters":["..."],"place":"...","time":"...","conflict":"...","tension":1-10,"emotion":"không khí có căn cứ","theology":"ý nghĩa"}],
  "climaxIndex": 0,
@@ -291,7 +301,7 @@ NGUYÊN TẮC TUYỆT ĐỐI: trung thành với bản văn.
  "sermonOutline": [{"point":"...","range":"..."}],
  "sources": ["các nguồn đã dựa vào"]
 }
-Với tường thuật/diễn từ: bắt buộc scenes, plot, characters, relations, structure, keywords (đếm đúng), techniques, gaps. Với thi ca: bắt buộc lines (mọi câu), imagery, psalmType (nếu là Thi Thiên), structure. Các thể loại khác: điền mảng chuyên biệt tương ứng (oracles / sayings / symbols+visions / flow / laws). Mọi thể loại: genreLadder, bigIdea, context, outline, lenses, theology, questions, echoes.`;
+Với tường thuật/diễn từ: bắt buộc scenes, plot, characters, relations, structure, keywords (đếm đúng), techniques, gaps. Với thi ca: bắt buộc lines (mọi câu), imagery, psalmType (nếu là Thi Thiên), structure. Các thể loại khác: điền mảng chuyên biệt tương ứng (oracles / sayings / symbols+visions / flow / laws). Mọi thể loại: genreLadder, bigIdea, context (đủ các trường), outline, lenses, theology, questions, echoes, wordStudy, people, intertext, doctrines, readingList.`;
 
 BD.buildPrompt = function(ref, text, hint){
   return BD.AI_PROMPT + `
@@ -302,6 +312,12 @@ GỢI Ý TỪ BỘ PHÂN TÍCH OFFLINE (chỉ tham khảo, hãy tự kiểm ch�
 
 BẢN VĂN:
 ${text}
+${hint.wordStudy && hint.wordStudy.length ? `
+DỮ LIỆU NGUYÊN NGỮ (STEP Bible, đã tra sẵn; chỉ dùng các từ này):
+${hint.wordStudy.map(w=>`- ${w.lemma} (${w.translit}, ${w.strong}, ${w.language}) = ${w.gloss}${w.vi?`; bản Truyền Thống: “${w.vi}”`:''}; trong đoạn: ${w.inPassage.join(', ')}; ${w.total} lần trong Kinh Thánh; lần đầu: ${w.firstUse?w.firstUse.ref:''}; sách khác: ${(w.otherBooks||[]).map(o=>o.ref).join('; ')}`).join('\n')}` : ''}
+${hint.people && hint.people.length ? `TÊN RIÊNG TRONG NGUYÊN NGỮ: ${hint.people.map(p=>`${p.name} = ${p.original}`).join('; ')}` : ''}
+${hint.intertext && hint.intertext.quotes && hint.intertext.quotes.length ? `TÂN ƯỚC TRÍCH CỰU ƯỚC (theo bảng trích dẫn của dự án): ${hint.intertext.quotes.map(q=>q.ot.ref+' → '+q.nt.ref).join('; ')}` : ''}
+${hint.intertext ? `ĐOẠN CÙNG TỪ GỐC (máy tìm): cùng sách: ${(hint.intertext.sameBook||[]).map(x=>x.ref).join('; ')}; sách khác: ${(hint.intertext.otherBooks||[]).map(x=>x.ref).join('; ')}` : ''}
 
 ${BD.lang==='en' ? 'IMPORTANT: the user is studying in ENGLISH. Write every text field of the JSON in English, quote only the KJV text given above, and use English names (Jesus, Peter, Moses, the LORD). ' : ''}Hãy soạn bản đồ thể loại văn theo lược đồ JSON ở trên. Trả lời ngay trong khung chat, đặt toàn bộ JSON trong MỘT khối mã \`\`\`json, không tạo tệp hay artifact, không viết thêm lời nào khác.`;
 };

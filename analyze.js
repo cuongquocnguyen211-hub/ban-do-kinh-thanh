@@ -437,8 +437,147 @@ function buildEchoes(ref, verses){
   });
 }
 
+
+/* =====================================================================
+   NGUYÊN NGỮ · LIÊN KẾT BẢN VĂN · NHÂN VẬT & ĐỊA DANH · GIÁO LÝ · TÀI LIỆU
+   Dữ liệu: STEP Bible (CC BY), tự điển TBESH/TBESG; cặp trích dẫn Cựu Ước – Tân Ước từ tài liệu dự án
+   ===================================================================== */
+const DOCTRINE = [
+ ['Sáng tạo', 15, ['H1254','H3335','G2936','G2937'], ['dựng nên','sáng tạo']],
+ ['Sự quan phòng của Đức Chúa Trời', 16, ['G4268'], ['quan phòng']],
+ ['Phép lạ', 17, ['G4592','G1411','H4159'], ['phép lạ','dấu lạ']],
+ ['Sự cầu nguyện', 18, ['G4336','H6419'], ['cầu nguyện']],
+ ['Thiên sứ', 19, ['G0032','H4397'], ['thiên sứ']],
+ ['Sa-tan và quỉ', 20, ['G4567','G1228','G1140','H7854'], ['sa-tan','ma quỉ']],
+ ['Sự dựng nên loài người · hình ảnh Đức Chúa Trời', 21, ['H6754','H1823','G1504'], ['hình ảnh','loài người']],
+ ['Người nam và người nữ', 22, ['H2145','H5347','H0802'], ['người nữ','người nam']],
+ ['Tội lỗi', 24, ['H2403','H5771','H6588','G0266','G0264'], ['tội']],
+ ['Các giao ước', 25, ['H1285','G1242'], ['giao ước']],
+ ['Thân vị của Đấng Christ', 26, ['G5547','G5207'], ['con người','con đức chúa trời']],
+ ['Sự chuộc tội', 27, ['H3722','G2435','G3083','G2434','H1350'], ['chuộc']],
+ ['Sự sống lại và thăng thiên', 28, ['G0386','G1453'], ['sống lại']],
+ ['Công việc của Đức Thánh Linh', 30, ['G4151','H7307'], ['thánh linh','thần']],
+ ['Sự kêu gọi và Tin Lành', 33, ['G2098','G2564'], ['tin lành','kêu gọi']],
+ ['Sự tái sanh', 34, ['G0313','G1080'], ['sanh lại']],
+ ['Đức tin và sự ăn năn', 35, ['G4102','G4100','G3341','G3340','H7725'], ['đức tin','ăn năn']],
+ ['Sự xưng công bình', 36, ['G1344','G1343','H6663','H6666'], ['xưng công bình','công bình']],
+ ['Sự nhận làm con', 37, ['G5206'], ['làm con']],
+ ['Sự nên thánh', 38, ['G0037','G0038','H6942'], ['nên thánh','thánh khiết']],
+ ['Sự kết hiệp với Đấng Christ', 43, [], ['trong đấng christ']],
+ ['Hội Thánh', 44, ['G1577'], ['hội thánh']],
+ ['Phép báp-têm', 49, ['G0907','G0908'], ['báp-têm']],
+ ['Tiệc Thánh', 50, [], ['tiệc thánh','bẻ bánh']],
+ ['Sự thờ phượng', 51, ['G4352','H7812'], ['thờ lạy','thờ phượng']],
+ ['Ân tứ Thánh Linh', 52, ['G5486'], ['ơn ban']],
+ ['Sự tái lâm của Đấng Christ', 54, ['G3952'], ['trở lại','ngày của chúa']],
+ ['Sự phán xét cuối cùng', 56, ['G2920','H8199'], ['phán xét','đoán xét']],
+ ['Trời mới đất mới', 57, [], ['trời mới','đất mới']],
+ ['Ba Ngôi Đức Chúa Trời', 14, [], ['đức thánh linh','đức chúa cha']],
+ ['Các thuộc tính của Đức Chúa Trời', 12, ['H2617','G0026','H6918','G0040','H0571'], ['thánh','nhơn từ','thành tín']]
+];
+function origOf(key){ const V = window.ORIGV; return V && V[key] ? V[key].split(' ') : []; }
+function lexOf(sid){ const L = window.ORIGLEX; return L ? L[sid] : null; }
+function refLabel(b,c,v){ return `${bookName(b)} ${c}:${v}`; }
+function keyParts(k){ return k.split('.').map(Number); }
+
+function wordStudy(ref, verses){
+  const bi = bookIndex(ref); if(bi<0 || !window.ORIGV || !window.ORIGLEX) return null;
+  const inPass = verses.map(v => `${bi}.${v.c||ref.c1}.${v.n}`);
+  const cnt = {}, where = {};
+  inPass.forEach((k,i) => origOf(k).forEach(sid => { cnt[sid]=(cnt[sid]||0)+1; (where[sid]=where[sid]||[]).push(vref(verses[i])); }));
+  const N = 31000;
+  const items = Object.keys(cnt).map(sid => { const L = lexOf(sid); if(!L) return null;
+    const isName = /^N:/.test(L[5]||''); const total = L[4]||1;
+    const doc = DOCTRINE.some(d=>d[2].includes(sid.slice(0,5))) ? 1.8 : 1;
+    const score = Math.sqrt(cnt[sid]) * Math.pow(Math.log(N/total),1.5) * doc * (isName?0:1) * (total>1500?0.2:1);
+    return { sid, L, isName, total, score, refs: uniq(where[sid]) }; }).filter(Boolean);
+  const words = items.filter(x=>!x.isName).sort((a,b)=>b.score-a.score).slice(0,10);
+  const names = items.filter(x=>x.isName).sort((a,b)=>b.refs.length-a.refs.length).slice(0,8);
+  // tìm chỗ khác dùng cùng từ gốc
+  const keys = Object.keys(window.ORIGV);
+  const passSet = new Set(inPass);
+const cleanDef = (t, isName) => { let segs = String(t||'').split(' | ').map(x=>x.trim()).filter(Boolean);
+    segs = segs.filter(x => { const g = (x.match(/[\u0370-\u03FF\u1F00-\u1FFF\u0590-\u05FF]/g)||[]).length; return g < x.length*0.25; });
+    let out = segs.join(' | ').replace(/\b(?:[1-3]\s?)?[A-Z][a-z]{1,3}\.\d+[:.]\d+(?:[\d:.,\s\-–]|al\.)*/g,' ').replace(/\((?:AS|ML|cf\.[^)]*)\)|[†*]/g,'').replace(/\s+([,;:.])/g,'$1').replace(/[,;]\s*(?=[,;.|])/g,'').replace(/\s{2,}/g,' ').trim();
+    return isName && out.length > 360 ? out.slice(0, 360).replace(/\s+\S*$/,'') + ' …' : out; };
+  const study = words.map(w => {
+    const hits = []; for(const k of keys){ if(passSet.has(k)) continue; const v = window.ORIGV[k]; if(v.indexOf(w.sid)>=0 && v.split(' ').includes(w.sid)) hits.push(k); }
+    const [first] = hits.length && keyParts(hits[0]) ? [hits[0]] : [];
+    const firstAll = hits.concat(inPass.filter(k=>origOf(k).includes(w.sid))).sort((a,b)=>{ const [x1,y1,z1]=keyParts(a),[x2,y2,z2]=keyParts(b); return x1-x2||y1-y2||z1-z2; })[0];
+    const same = hits.filter(k=>keyParts(k)[0]===bi);
+    const other = hits.filter(k=>keyParts(k)[0]!==bi);
+    // chọn chỗ tiêu biểu ở sách khác: mỗi sách một chỗ, ưu tiên khác giao ước
+    const byBook = {}; other.forEach(k => { const b = keyParts(k)[0]; if(!byBook[b]) byBook[b] = k; });
+    const otherPick = Object.values(byBook).sort((a,b)=>((keyParts(a)[0]<39)===(bi<39)) - ((keyParts(b)[0]<39)===(bi<39))).slice(0,5);
+    const L = w.L; const heb = w.sid[0]==='H';
+    const fmt = k => { const [b,c,v] = keyParts(k); return refLabel(b,c,v); };
+    return { strong: w.sid.replace(/[A-Z]$/,''), lemma: L[0], translit: L[1], gloss: L[2], definition: cleanDef(L[3]), vi: L[8]||'', language: heb ? 'Hê-bơ-rơ' : 'Hy Lạp',
+      inPassage: w.refs, total: w.total, inBook: same.length + w.refs.length,
+      firstUse: firstAll ? { ref: fmt(firstAll), text: bibleText(...keyParts(firstAll)) } : null,
+      sameBook: same.slice(0,5).map(fmt), otherBooks: otherPick.map(k => ({ ref: fmt(k), text: bibleText(...keyParts(k)) })) };
+  });
+    const nameNote = n => { const t = String(n.L[3]||'');
+    if(n.sid[0]==='G'){ const senses = [...t.matchAll(/(?:^|\|)\s*(\d)\.\s*([^:|;]{3,80})/g)].map(m=>m[1]+'. '+m[2].trim().replace(/[,.]$/,'')).filter(x=>!/^\d\. (see|cf)\b/i.test(x));
+      const heb = (t.match(/Heb\.\s*([\u0590-\u05FF][^,;)]*)/)||[])[1];
+      if(senses.length) return `${n.L[2]}${heb?` (gốc Hê-bơ-rơ ${heb.trim()})`:''}. Những người/nơi mang tên này trong Tân Ước: ${senses.join('; ')}.`;
+      const segs = cleanDef(t, true).split('|').map(x=>x.replace(/^[\s:;,.]+|[\s:;,]+$/g,'')).filter(x=>x.length>3 && !/^[A-Z][a-z]+$/.test(x));
+      return `${n.L[2]}${segs.length?'. '+segs.sort((a,b)=>b.length-a.length)[0]:''}.`; }
+    return cleanDef(t, true); };
+  const PV = BD.PERSONS || {};
+  const people = names.map(n => ({ vi: n.L[8]||'', gloss: n.L[2], name: n.L[8] ? n.L[8].replace(/(^|\s)\S/g, x=>x.toUpperCase()) : n.L[2], original: `${n.L[0]} (${n.L[1]})`, gloss: n.L[2], note: (k => k ? PV[k] + ' ' : '')(Object.keys(PV).sort((a,b)=>b.length-a.length).find(k => (n.L[8]||'').toLowerCase().includes(k))) + nameNote(n), refs: n.refs })).filter((p,i,a)=>a.findIndex(q=>q.name===p.name || q.gloss===p.gloss)===i);
+  return { study, people, lemmasByVerse: Object.fromEntries(inPass.map((k,i)=>[vref(verses[i]), origOf(k)])) };
+}
+
+function intertext(ref, verses, ws){
+  const bi = bookIndex(ref); if(bi<0 || !window.ORIGV) return null;
+  const inPass = new Set(verses.map(v => `${bi}.${v.c||ref.c1}.${v.n}`));
+  const keyL = new Set((ws && ws.study || []).map(w=>w.strong));
+  const allL = new Set(); inPass.forEach(k => origOf(k).forEach(s => { const L = lexOf(s); if(L && !/^N:/.test(L[5]||'') && (L[4]||0) < 1200) allL.add(s.replace(/[A-Z]$/,'')); }));
+  const score = {};
+  for(const k in window.ORIGV){ if(inPass.has(k)) continue; let sc = 0, shared = [];
+    for(const s of window.ORIGV[k].split(' ')){ const base = s.replace(/[A-Z]$/,''); if(allL.has(base)){ const w = keyL.has(base) ? 2 : 1; sc += w; shared.push(base); } }
+    if(sc >= 3) score[k] = { k, sc, shared: uniq(shared) }; }
+  const list = Object.values(score).sort((a,b)=>b.sc-a.sc);
+  const fmt = x => { const [b,c,v] = keyParts(x.k); const words = x.shared.map(s => { const L = lexOf(s) || lexOf(s+'A') || lexOf(s+'G'); return L ? (L[8] || L[2]) : s; }).slice(0,4);
+    return { ref: refLabel(b,c,v), text: bibleText(b,c,v), shared: words }; };
+  const same = list.filter(x=>keyParts(x.k)[0]===bi).slice(0,4).map(fmt);
+  const other = list.filter(x=>keyParts(x.k)[0]!==bi).slice(0,5).map(fmt);
+  // Tân Ước trích Cựu Ước
+  const quotes = [];
+  (window.OTNT||[]).forEach(([ot, nt]) => {
+    const hit = r => { const [b,c,v] = r.split('-')[0].split('.').map(Number); const v2 = r.includes('-') ? +r.split('-')[1] : v; return b===bi && verses.some(x => (x.c||ref.c1)===c && x.n>=v && x.n<=v2); };
+    if(hit(ot) || hit(nt)){ const lab = r => { const [b,c,v] = r.split('-')[0].split('.').map(Number); return { ref: refLabel(b,c,v) + (r.includes('-')?'-'+r.split('-')[1]:''), text: bibleText(b,c,v) }; };
+      quotes.push({ ot: lab(ot), nt: lab(nt) }); } });
+  return { sameBook: same, otherBooks: other, quotes };
+}
+
+function doctrines(ws, verses){
+  const all = ' '+low(verses.map(v=>v.flat).join(' '))+' ';
+  const strongs = new Set(); Object.values((ws&&ws.lemmasByVerse)||{}).forEach(a=>a.forEach(s=>strongs.add(s.slice(0,5))));
+  return DOCTRINE.filter(([t,ch,ss,vw]) => ss.some(x=>strongs.has(x)) || vw.some(w=>hasWord(all,w))).slice(0,6).map(([t,ch]) => ({ topic: t, ref: `Grudem, Systematic Theology ch.${ch}; Berkhof, Systematic Theology (mục “${t}”)` }));
+}
+
+function readingList(ref, map){
+  const bi = bookIndex(ref); if(bi<0) return [];
+  const ot = bi < 39, b = ref.book;
+  const out = [];
+  out.push(ot ? `IVP Bible Background Commentary: Old Testament, phần ${b.en} ${ref.c1} (bối cảnh lịch sử – văn hóa).` : `IVP Bible Background Commentary: New Testament, phần ${b.en} ${ref.c1} (bối cảnh lịch sử – văn hóa).`);
+  out.push(ot ? `Old Testament Survey: chương về sách ${b.en} (tác giả, thời điểm, bố cục).` : `Carson & Moo / Morris, An Introduction to the New Testament: chương về ${b.en}.`);
+  if(map.intertext && map.intertext.quotes.length) out.push(`Beale & Carson, Commentary on the New Testament Use of the Old Testament (phần ${map.intertext.quotes.map(q=>q.nt.ref).join(', ')}); Archer & Chirichigno, Old Testament Quotations in the New Testament.`);
+  else if(!ot) out.push('Beale & Carson, Handbook on the New Testament Use of the Old Testament (phương pháp nhận diện tiếng vọng Cựu Ước).');
+  out.push(ot ? 'HALOT (Koehler–Baumgartner) cho các từ Hê-bơ-rơ ở khung nguyên ngữ; Biblical Hebrew Syntax (Waltke–O’Connor) cho cấu trúc câu.' : 'Louw–Nida, Greek-English Lexicon Based on Semantic Domains, cho các từ Hy Lạp ở khung nguyên ngữ.');
+  if(b.group==='Phúc Âm' || b.group==='Công vụ' || b.group==='Thư Phao-lô' || b.group==='Thư chung') out.push('Everett Ferguson, Church History vol.1 (bối cảnh Hội Thánh đầu tiên).');
+  const g = BD.CTX_SOURCES && BD.CTX_SOURCES[b.group]; if(g) out.push(g + ' (phương pháp theo thể loại).');
+  return out;
+}
+
 function enrich(map, ref, verses, chars){
   if(!verses.length) return;
+  const ws = ref ? wordStudy(ref, verses) : null;
+  if(ws){ map.wordStudy = ws.study; map.people = ws.people; }
+  map.intertext = ref ? intertext(ref, verses, ws) : null;
+  map.doctrines = doctrines(ws, verses);
+  map.readingList = ref ? readingList(ref, map) : [];
   const all = verses.map(v=>v.flat).join(' ');
   const rep = findRepeats(verses);
   const kw = map.keywords || [];

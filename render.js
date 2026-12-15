@@ -232,10 +232,51 @@ function contextPanel(m){
     ${has(c.culture) ? row('Bối cảnh văn hóa – lịch sử trong đoạn', `<ul class="ev">${c.culture.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`) : ''}
     ${c.source ? `<p class="note" style="margin-top:.8mm">Nguồn bối cảnh: ${esc(c.source)}</p>` : ''}`);
 }
+
+/* ---------- nghiên cứu từ nguyên ngữ ---------- */
+function wordPanel(m){
+  const W = m.wordStudy||[]; if(!W.length) return '';
+  const card = w => `<div class="wd"><div class="wh"><span class="lm ${w.language==='Hê-bơ-rơ'?'heb':'grk'}">${esc(w.lemma)}</span><span class="tl">${esc(w.translit)}</span><span class="st">${esc(w.strong)} · ${esc(w.language)}</span></div>
+    <div class="gl2"><b>${esc(w.gloss)}</b>${w.vi?` · Truyền Thống thường dịch: <b>“${esc(w.vi)}”</b>`:''}</div>
+    <div class="df">${esc(w.definition)}</div>
+    <div class="us"><b>Trong đoạn:</b> câu ${esc(w.inPassage.join(', '))} · <b>Cả Kinh Thánh:</b> ${w.total} lần · <b>Trong sách này:</b> ${w.inBook} lần</div>
+    ${w.firstUse?`<div class="us"><b>Lần đầu xuất hiện:</b> ${esc(w.firstUse.ref)} “${esc(w.firstUse.text)}”</div>`:''}
+    ${has(w.sameBook)?`<div class="us"><b>Cùng sách:</b> ${esc(w.sameBook.join('; '))}</div>`:''}
+    ${has(w.otherBooks)?`<div class="us"><b>Sách khác:</b> ${w.otherBooks.map(o=>`${esc(o.ref)}`).join('; ')}</div>`:''}</div>`;
+  return panel('s12 c-plum', `${ph('Nghiên cứu từ nguyên ngữ', 'Hê-bơ-rơ / Hy Lạp · tự điển BDB rút gọn, Abbott-Smith (STEP Bible)')}<div class="wds">${W.map(card).join('')}</div>
+    ${m.source!=='offline'?'':`<p class="note" style="margin-top:.8mm">Từ được chọn vì lặp lại trong đoạn và hiếm trong Kinh Thánh (càng hiếm càng mang nghĩa riêng). Định nghĩa từ tự điển tiếng Anh; chữ Việt là cách bản Truyền Thống thường dịch, do máy đối chiếu. Đối chiếu thêm HALOT (Hê-bơ-rơ) và Louw–Nida (Hy Lạp). Bấm “Bản học thuật đầy đủ” để có định nghĩa bằng tiếng Việt.</p>`}`);
+}
+/* ---------- liên kết bản văn ---------- */
+function intertextPanel(m){
+  const X = m.intertext; if(!X || !(has(X.sameBook)||has(X.otherBooks)||has(X.quotes))) return '';
+  const item = o => `<div class="ix"><span class="r">${esc(o.ref)}</span> ${esc(o.text||'')}${has(o.shared)?` <span class="note">(cùng từ gốc: ${esc(o.shared.join(', '))})</span>`:''}</div>`;
+  const q = has(X.quotes) ? `<div class="ixc"><h4>Tân Ước trích Cựu Ước</h4>${X.quotes.map(x=>`<div class="ix"><span class="r">${esc(x.ot.ref)}</span> ${esc(x.ot.text)}<br>→ <span class="r">${esc(x.nt.ref)}</span> ${esc(x.nt.text)}</div>`).join('')}<p class="note">Xem Beale & Carson, Commentary on the NT Use of the OT; Archer & Chirichigno.</p></div>` : '';
+  return panel('s12 c-teal', `${ph('Liên kết bản văn', 'cùng từ gốc Hê-bơ-rơ / Hy Lạp · trích dẫn')}<div class="ixg">
+    ${has(X.sameBook)?`<div class="ixc"><h4>Trong cùng sách</h4>${X.sameBook.map(item).join('')}</div>`:''}
+    ${has(X.otherBooks)?`<div class="ixc"><h4>Ở các sách khác</h4>${X.otherBooks.map(item).join('')}</div>`:''}
+    ${q}</div>`);
+}
+/* ---------- nhân vật & địa danh trong lịch sử ---------- */
+function peoplePanel(m){
+  const P = m.people||[]; if(!P.length && !has(m.wordStudy)) return '';
+  if(!P.length) return panel('s12 c-navy', `${ph('Nhân vật & địa danh: bối cảnh lịch sử')}<p style="font-size:6.6pt;margin-top:1mm">Đoạn này không nêu tên riêng của người hay địa danh trong nguyên ngữ${m.genre==='narrative'||m.genre==='discourse'?' (nhân vật được gọi bằng danh xưng chung, như trong một ví dụ hay một bản tường thuật mang tính phổ quát)':''}. Bối cảnh lịch sử của sách xem ở khung “Bối cảnh cần biết”.</p>`);
+  return panel('s12 c-navy', `${ph('Nhân vật & địa danh: bối cảnh lịch sử', 'tự điển tên riêng STEP Bible')}<div class="pp">${P.map(p=>`<div class="pe"><b>${esc(p.name)}</b> <span class="orig">${esc(p.original)}</span> <span class="r">${esc(p.refs.join(', '))}</span><div>${esc(p.note)}</div></div>`).join('')}</div>`);
+}
+/* ---------- giáo lý liên quan + tài liệu đọc thêm ---------- */
+function readingPanel(m){
+  const D = m.doctrines||[], R = m.readingList||[]; if(!D.length && !R.length) return '';
+  return panel('s12 c-gold', `${ph('Giáo lý liên quan và tài liệu đọc thêm', 'từ thư viện tài liệu của dự án')}<div class="two">
+    <div>${D.length?`<h4 style="color:var(--navy);font-size:7pt">Giáo lý liên quan</h4>${D.map(d=>`<div class="rl">• <b>${esc(d.topic)}</b> — ${esc(d.ref)}</div>`).join('')}`:''}</div>
+    <div><h4 style="color:var(--navy);font-size:7pt">Đọc thêm cho đoạn này</h4>${R.map(r=>`<div class="rl">• ${esc(r)}</div>`).join('')}</div></div>`);
+}
 /* ---------- khung để trống cho người dùng tự ghi (không bao giờ bỏ phần nào) ---------- */
 const lines = n => `<div class="lines">${'<i></i>'.repeat(n)}</div>`;
 function blankPanel(cls, title, hint, n){ return panel(cls+' blank', `${ph(title,'tự điền')}<p class="hint">${esc(hint)}</p>${lines(n||4)}`); }
 const BLANK = {
+  people: m => blankPanel('s12 c-navy', 'Nhân vật & địa danh: bối cảnh lịch sử', 'Nhập tham chiếu (ví dụ Ma-thi-ơ 17:1-13) để app tra tên riêng theo nguyên ngữ.', 2),
+  words: m => blankPanel('s12 c-plum', 'Nghiên cứu từ nguyên ngữ', 'Nhập tham chiếu để app tra từ Hê-bơ-rơ / Hy Lạp của đoạn này.', 2),
+  links: m => blankPanel('s12 c-teal', 'Liên kết bản văn', 'Nhập tham chiếu để app tìm các đoạn dùng cùng từ gốc.', 2),
+  reading: m => blankPanel('s12 c-gold', 'Giáo lý liên quan và tài liệu đọc thêm', 'Nhập tham chiếu để app gợi ý tài liệu.', 2),
   context: m => blankPanel('s12 c-green', 'Bối cảnh cần biết', 'Nhập tham chiếu (ví dụ Sáng Thế Ký 1:1-31) để app tự liệt kê bối cảnh của sách và đoạn.', 3),
   main: m => blankPanel('s12 c-red', 'Diễn tiến của bản văn', 'Chia đoạn thành các đơn vị nhỏ. Ghi câu, ý chính và từ nối giữa các đơn vị.', 6),
   structure: m => blankPanel('s6 c-navy', 'Cấu trúc', 'Bản văn được sắp xếp thế nào: tuyến tính, song song, khung bao hay đồng tâm? Ghi các đơn vị A, B, C…', 5),
@@ -264,11 +305,11 @@ BD.render = function(m){
   if(!main && has(m.scenes)) main = plotPanel(m);
   const narr = ['narrative','discourse'].includes(g);
   const p1body = need('Thể loại', genrePanel(m)) + need('Ý chính và bố cục', ideaPanel(m)) + need('Sơ đồ chính', main, BLANK.main) + need('Bốn lăng kính đọc', lensPanel(m), BLANK.tech);
-  const body2 = need('Bối cảnh', contextPanel(m), BLANK.context) + need('Cấu trúc', structurePanel(m), BLANK.structure)
+  const body2 = need('Bối cảnh', contextPanel(m), BLANK.context) + need('Nhân vật & địa danh', peoplePanel(m), BLANK.people) + need('Cấu trúc', structurePanel(m), BLANK.structure)
     + (narr ? need('Nhân vật', charPanel(m), BLANK.chars) : need('Từ khóa', keywordPanel(m), BLANK.keywords))
     + (narr ? need('Phân cảnh', sceneTable(m), BLANK.scenes) + need('Từ khóa', keywordPanel(m), BLANK.keywords) + need('Đối thoại', dialoguePanel(m), BLANK.dialogue) : '')
     + need('Kỹ thuật văn chương', techPanel(m), BLANK.tech) + need('Tiếng vọng', echoPanel(m), BLANK.echoes);
-  const body3 = need('Nói rõ · im lặng', gapsPanel(m), BLANK.gaps) + need('Thông điệp thần học', theologyPanel(m), BLANK.theology) + need('Phương pháp đọc', methodPanel(m));
+  const body3 = need('Nguyên ngữ', wordPanel(m), BLANK.words) + need('Liên kết bản văn', intertextPanel(m), BLANK.links) + need('Nói rõ · im lặng', gapsPanel(m), BLANK.gaps) + need('Thông điệp thần học', theologyPanel(m), BLANK.theology) + need('Giáo lý & tài liệu', readingPanel(m), BLANK.reading) + need('Phương pháp đọc', methodPanel(m));
   m._report = report; BD._lastMap = m;
   const p1 = `<div class="page">${mast(m,g,1)}${m.source==='offline'?`<div class="offnote">${esc(m.offlineNote)}</div>`:''}<div class="grid">${p1body}</div>${foot(m,1)}</div>`;
   const p2 = `<div class="page">${mast(m,g,2)}<div class="grid">${body2}</div>${foot(m,2)}</div>`;

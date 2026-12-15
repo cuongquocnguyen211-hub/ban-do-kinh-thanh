@@ -108,7 +108,7 @@ $('btnOffline').onclick = async () => {
 
 function mergeAI(base, ai, forced){
   const g = forced || (BD.GENRES[ai.genre] ? ai.genre : base.genre);
-  const merged = Object.assign({}, base, ai, { source:'ai', genre: g, ref: base.ref, verses: base.verses, verseCount: base.verseCount, method: BD.methodFor(g, base.lang), genreScores: base.genreScores, created: new Date().toISOString(), context: Object.assign({}, base.context||{}, ai.context||{}) });
+  const merged = Object.assign({}, base, ai, { source:'ai', genre: g, ref: base.ref, verses: base.verses, verseCount: base.verseCount, method: BD.methodFor(g, base.lang), genreScores: base.genreScores, created: new Date().toISOString(), context: Object.assign({}, base.context||{}, ai.context||{}), intertext: Object.assign({}, base.intertext||{}, ai.intertext||{}), wordStudy: (ai.wordStudy&&ai.wordStudy.length)?ai.wordStudy:base.wordStudy, people: (ai.people&&ai.people.length)?ai.people:base.people });
   if(!ai.keywords || !ai.keywords.length) merged.keywords = base.keywords;
   delete merged.id;
   return merged;

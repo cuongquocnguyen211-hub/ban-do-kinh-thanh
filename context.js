@@ -145,4 +145,32 @@ BD.CULTURE = [
  ['con người','“Con Người”: danh xưng Chúa Jêsus dùng cho mình, gốc từ Đa-ni-ên 7:13.'],
  ['dân ngoại','Dân ngoại: người không phải Do Thái; người Do Thái giữ khoảng cách vì luật tinh sạch.']
 ];
+/* Mô tả ngắn các nhân vật chính (theo chữ Việt bản Truyền Thống, chữ thường) */
+BD.PERSONS = {
+ 'jêsus':'Chúa Jêsus người Na-xa-rét, Đấng Christ (Mê-si-a), Con Đức Chúa Trời; chức vụ công khai khoảng 27–30 SCN.',
+ 'phi-e-rơ':'Si-môn Phi-e-rơ, người đánh cá ở Ga-li-lê, đứng đầu nhóm mười hai sứ đồ; viết 1 và 2 Phi-e-rơ.',
+ 'gia-cơ':'Gia-cơ con Xê-bê-đê, anh của Giăng, một trong ba môn đồ thân cận nhất; tử đạo khoảng năm 44 SCN (Công vụ 12:2).',
+ 'giăng':'Giăng con Xê-bê-đê (sứ đồ) hoặc Giăng Báp-tít, tùy ngữ cảnh; xem câu trong đoạn.',
+ 'môi-se':'Người giải phóng Y-sơ-ra-ên khỏi Ai Cập và trung bảo giao ước Si-na-i (khoảng thế kỷ 15/13 TCN); đại diện cho Luật pháp.',
+ 'ê-li':'Tiên tri ở vương quốc phía bắc thời vua A-háp (thế kỷ 9 TCN); được cất lên trời (2 Vua 2); Ma-la-chi 4:5 hứa Ê-li sẽ đến trước ngày của Chúa; đại diện cho các Tiên tri.',
+ 'áp-ra-ham':'Tổ phụ của dân Y-sơ-ra-ên (khoảng 2000 TCN), người nhận lời hứa giao ước (Sáng 12; 15; 17); cha của những người tin.',
+ 'đa-vít':'Vua thứ hai của Y-sơ-ra-ên (khoảng 1010–970 TCN), người nhận giao ước về ngôi đời đời (2 Sa-mu-ên 7); tác giả nhiều thi thiên.',
+ 'phao-lô':'Sau-lơ người Tạt-sơ, người Pha-ri-si trở thành sứ đồ cho dân ngoại; viết 13 thư trong Tân Ước.',
+ 'ma-ri':'Có nhiều người tên Ma-ri: mẹ Chúa Jêsus, Ma-ri Ma-đơ-len, Ma-ri em Ma-thê…; xem ngữ cảnh.',
+ 'phi-lát':'Bôn-xơ Phi-lát, quan tổng đốc La Mã cai trị Giu-đê năm 26–36 SCN.',
+ 'hê-rốt':'Dòng vua Hê-rốt: Hê-rốt Đại đế (chết năm 4 TCN), Hê-rốt An-ti-pa (vua chư hầu Ga-li-lê), Hê-rốt Ạc-ríp-ba…; xem ngữ cảnh.',
+ 'sa-lô-môn':'Con Đa-vít, vua thứ ba của Y-sơ-ra-ên (khoảng 970–930 TCN), xây đền thờ; gắn với văn khôn ngoan.',
+ 'gia-cốp':'Con Y-sác, được đổi tên là Y-sơ-ra-ên (Sáng 32); cha của mười hai chi phái.',
+ 'y-sác':'Con của lời hứa, con Áp-ra-ham và Sa-ra (Sáng 21–27).',
+ 'giô-sép':'Con Gia-cốp, bị bán sang Ai Cập rồi làm tể tướng (Sáng 37–50); hoặc Giô-sép chồng Ma-ri (Tân Ước).',
+ 'sa-mu-ên':'Quan xét và tiên tri cuối cùng trước thời các vua; xức dầu Sau-lơ và Đa-vít.',
+ 'sau-lơ':'Vua đầu tiên của Y-sơ-ra-ên (khoảng 1050–1010 TCN); hoặc tên Hê-bơ-rơ của sứ đồ Phao-lô.',
+ 'ê-sai':'Tiên tri tại Giê-ru-sa-lem khoảng 740–680 TCN.',
+ 'a-đam':'Người đầu tiên được Đức Chúa Trời dựng nên; tên này cũng có nghĩa “loài người”.',
+ 'nô-ê':'Người công bình được cứu qua cơn nước lụt; giao ước cầu vồng (Sáng 6–9).',
+ 'giăng báp-tít':'Tiên tri dọn đường cho Đấng Christ, làm phép báp-têm ăn năn tại sông Giô-đanh.',
+ 'na-xa-rét':'Làng nhỏ ở Ga-li-lê, nơi Chúa Jêsus lớn lên.',
+ 'giê-ru-sa-lem':'Thành của Đa-vít, nơi có đền thờ; trung tâm tôn giáo của dân Do Thái.',
+ 'ga-li-lê':'Miền bắc xứ Pa-lét-tin, quanh biển hồ Ga-li-lê; nơi Chúa Jêsus làm phần lớn chức vụ.'
+};
 })();

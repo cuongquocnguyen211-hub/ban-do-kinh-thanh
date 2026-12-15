@@ -139,7 +139,8 @@ BD.loadXref = function(){
   return new Promise(ok => { const s = document.createElement('script'); s.src = 'xref.js'; s.onload = () => ok(window.XREF); s.onerror = () => ok(null); document.head.appendChild(s); });
 };
 /* nạp sẵn Kinh Thánh + tham chiếu chéo trước khi phân tích, để app tự điền đủ mọi khung */
-BD.ready = function(){ return Promise.all([BD.loadBible(BD.lang).catch(()=>null), BD.loadXref()]); };
+const loadJs = (src, name) => window[name] ? Promise.resolve(window[name]) : new Promise(ok => { const s = document.createElement('script'); s.src = src; s.onload = () => ok(window[name]); s.onerror = () => ok(null); document.head.appendChild(s); });
+BD.ready = function(){ return Promise.all([BD.loadBible(BD.lang).catch(()=>null), BD.loadXref(), loadJs('orig-verses.js','ORIGV'), loadJs('orig-lex.js','ORIGLEX'), loadJs('otnt.js','OTNT')]); };
 BD.loadBible = function(lang){
   const name = lang==='en' ? 'BIBLE_EN' : 'BIBLE_VI';
   if(window[name]) return Promise.resolve(window[name]);
