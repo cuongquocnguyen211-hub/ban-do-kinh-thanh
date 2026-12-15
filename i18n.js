@@ -11,7 +11,7 @@ BD.UI = {
   pick:'Chọn đoạn Kinh Thánh', pickNote:'(bản Truyền Thống 1926, có sẵn trong app, không cần mạng)', book:'Sách', chapter:'Chương', vfrom:'Từ câu', vto:'Đến câu', fetch:'📖 Lấy bản văn',
   ref:'Tham chiếu', refNote:'(ví dụ: Ma-thi-ơ 17:1-13, Thi Thiên 1, Rô-ma 8:1-11)', refPh:'Sách chương:câu-câu',
   text:'Bản văn Kinh Thánh', textNote:'(tự điền khi chọn ở trên; hoặc dán vào, có số câu)', genre:'Thể loại', auto:'Tự động nhận diện',
-  samples:'Thử mẫu:', drawOff:'Vẽ bản đồ (không cần mạng)', drawFull:'✨ Bản học thuật đầy đủ (miễn phí qua Claude)',
+  samples:'Thử mẫu:', drawOff:'✦ Vẽ bản đồ',
   back:'← Sửa bản văn', zoomIn:'🔍 Phóng to', zoomOut:'🔍 Thu nhỏ', save:'💾 Lưu', print:'🖨 In / PDF', export:'⬇︎ Xuất',
   loaded:(r,n)=>`Đã lấy ${r} (${n} câu). Bấm “Vẽ bản đồ”.`, loading:'Đang mở Kinh Thánh…', noText:'Hãy chọn đoạn Kinh Thánh hoặc dán bản văn trước.', badRef:'Không có chương/câu này.',
   versionName:'Kinh Thánh 1926'
@@ -22,7 +22,7 @@ BD.UI = {
   pick:'Choose a passage', pickNote:'(King James Version, built into the app, no internet needed)', book:'Book', chapter:'Chapter', vfrom:'From verse', vto:'To verse', fetch:'📖 Get text',
   ref:'Reference', refNote:'(e.g. Matthew 17:1-13, Psalm 1, Romans 8:1-11)', refPh:'Book chapter:verse-verse',
   text:'Bible text', textNote:'(filled in when you choose above, or paste it with verse numbers)', genre:'Genre', auto:'Detect automatically',
-  samples:'Samples:', drawOff:'Draw map (offline)', drawFull:'✨ Full scholarly map (free via Claude)',
+  samples:'Samples:', drawOff:'✦ Draw map',
   back:'← Edit text', zoomIn:'🔍 Zoom in', zoomOut:'🔍 Zoom out', save:'💾 Save', print:'🖨 Print / PDF', export:'⬇︎ Export',
   loaded:(r,n)=>`Loaded ${r} (${n} verses). Press “Draw map”.`, loading:'Opening the Bible…', noText:'Choose a passage or paste the text first.', badRef:'That chapter/verse does not exist.',
   versionName:'KJV'
@@ -34,7 +34,7 @@ BD.t = k => (BD.UI[BD.lang]||BD.UI.vi)[k];
 const PAIRS = [
  ['Bản đồ thể loại văn','Genre map'],['Kinh Thánh 1926','KJV'],['cấu trúc và kỹ thuật','structure and technique'],['thông điệp và cách giảng dạy','message and teaching'],
  ['Thể loại','Genre'],['rộng → hẹp','broad → narrow'],['độ chắc chắn của máy','machine confidence'],['Ý chính và bố cục','Big idea and outline'],['gợi ý tự động','automatic suggestion'],
- ['Ý chính: hãy tự viết một câu sau khi đọc bản đồ này, hoặc bấm “Bản học thuật đầy đủ (miễn phí qua Claude)”.','Big idea: write one sentence after studying this map, or press “Full scholarly map (free via Claude)”.'],
+ ['Ý chính: hãy tự viết một câu sau khi đọc bản đồ này.','Big idea: write one sentence after studying this map.'],
  ['Bối cảnh lịch sử – văn hóa.','Historical and cultural background.'],['Đoạn này','This passage'],
  ['Đường cốt truyện và hành trình cảm xúc','Plot line and emotional journey'],['cảnh theo thứ tự bản văn','scenes in textual order'],['căng thẳng ↑','tension ↑'],
  ['Đọc theo dòng thơ','Reading line by line'],['Song song: dòng B ','Parallelism: line B '],['lặp lại','repeats'],[' (đồng nghĩa), ',' (synonymous), '],['đối lại',"opposes"],[' (đối nghịch), ',' (antithetic), '],['đẩy tiếp','advances'],[' (tiến triển/tổng hợp) hoặc ',' (progressive/synthetic) or '],['so sánh','compares'],[' dòng A. Futato ch.1',' line A. Futato ch.1'],
@@ -50,9 +50,9 @@ const PAIRS = [
  ['Bản văn nói rõ · bản văn im lặng','What the text says · where it is silent'],['Bản văn im lặng (khoảng trống)','Where the text is silent (gaps)'],['Bản văn nói rõ','What the text says'],
  ['Thông điệp thần học','Theological message'],['Về Đức Chúa Trời','About God'],['Về con người','About people'],['Nguyên tắc','Principle'],['Trong chương trình cứu chuộc','In the story of redemption'],
  ['Phương pháp đọc ','How to read: '],['✓ Nên','✓ Do'],['✕ Tránh','✕ Avoid'],['Câu hỏi học Kinh Thánh','Bible study questions'],['Dàn bài giảng đi theo bản văn','Sermon outline that follows the text'],
- ['Phân tích tự động offline','Automatic offline analysis'],['Phân tích: AI + tài liệu dự án','Analysis: AI + project sources'],['Nguồn:','Sources:'],['Trang','Page'],
+ ['Phân tích trên máy · tài liệu dự án','On-device analysis · project sources'],['Nguồn:','Sources:'],['Trang','Page'],
  // nhãn do bộ phân tích offline tạo
- ['Bản đồ khung tự động (không cần mạng). Các mục ghi “gợi ý” do máy đếm và so khớp từ khóa; hãy kiểm chứng bằng bản văn. Bấm “Bản học thuật đầy đủ (miễn phí qua Claude)” để có bản đầy đủ.','Automatic outline map (offline). Items marked “suggestion” come from counting and keyword matching; check them against the text. Press “Full scholarly map (free via Claude)” for the complete version.'],
+ ['Từ được chọn vì lặp lại trong đoạn, hiếm trong Kinh Thánh hoặc mang nặng ý nghĩa thần học. Định nghĩa tiếng Việt soạn sẵn cho các từ then chốt; kèm tự điển tiếng Anh (STEP Bible) và chữ bản Truyền Thống thường dịch. Đào sâu thêm: HALOT (Hê-bơ-rơ), BDAG / Louw–Nida (Hy Lạp).','Words are chosen because they repeat in the passage, are rare in Scripture, or carry theological weight. Definitions from the STEP Bible lexicons (abridged BDB, Abbott-Smith). Go deeper with HALOT (Hebrew) and BDAG / Louw–Nida (Greek).'],
  ['Bối cảnh','Setting'],['Sự kiện mở đầu','Inciting event'],['Biến cố gây xung đột','Complication'],['Phát triển xung đột','Rising conflict'],['Cao trào','Climax'],['Giải quyết','Resolution'],['Kết quả','Outcome'],['Kết thúc','Conclusion'],
  ['Đồng nghĩa (lặp lại, nhấn mạnh)','Synonymous (restates)'],['Đối nghịch','Antithetic'],['Tổng hợp (lý do / mục đích)','Synthetic (reason / purpose)'],['So sánh (hình ảnh)','Emblematic (image)'],['Tiến triển (dòng B đẩy ý tiếp)','Progressive (B advances A)'],
  ['Nói với Chúa','Addressed to God'],['Lời người thờ phượng (tôi)','The worshiper speaks (I)'],['Kêu gọi cộng đồng','Call to the community'],['Mô tả / dạy dỗ','Description / teaching'],

@@ -1,9 +1,9 @@
-/* Vẽ bản đồ A4 từ một "map JSON" (do bộ phân tích offline hoặc AI tạo ra). */
+/* Vẽ bản đồ A4 từ một "map JSON" do bộ phân tích trên máy tạo ra. */
 (function(){
 const BD = window.BD;
 const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const has = a => Array.isArray(a) ? a.length>0 : !!a;
-const auto = m => m.source==='offline' ? ' <span class="tag auto">gợi ý tự động</span>' : '';
+const auto = m => '';
 const ph = (title, sub, color) => `<div class="ph"${color?` style="background:${color}"`:''}>${esc(title)}${sub?` <i>${esc(sub)}</i>`:''}</div>`;
 const panel = (cls, inner) => `<section class="panel ${cls}">${inner}</section>`;
 
@@ -43,8 +43,8 @@ function ideaPanel(m){
       ${(ctx.after||[]).map(c=>`<div class="cx"><span class="r">${esc(c.range)}</span><b>${esc(c.title)}</b>${esc(c.text||'')}</div>`).join('')}</div>` : '';
   const outline = has(m.outline) ? `<div class="outline" style="margin-top:1.4mm">${m.outline.map(o=>`<div class="ol"><span class="r">${esc(o.range)}</span><div><b>${esc(o.label)}</b> · ${esc(o.summary||'')}</div></div>`).join('')}</div>` : '';
   const hist = ctx.historical ? `<p style="font-size:6.6pt;margin-top:1.2mm;line-height:1.35"><b style="color:var(--navy)">Bối cảnh lịch sử – văn hóa.</b> ${esc(ctx.historical)}</p>` : '';
-  return panel('s8 c-gold', `${ph('Ý chính và bố cục', m.source==='offline'?'gợi ý tự động':'')}
-    ${m.bigIdea?`<div class="big">${esc(m.bigIdea)}</div>`:`<div class="big" style="font-style:normal;font-family:inherit;font-size:6.8pt">Ý chính: hãy tự viết một câu sau khi đọc bản đồ này, hoặc bấm “Bản học thuật đầy đủ (miễn phí qua Claude)”.</div>`}
+  return panel('s8 c-gold', `${ph('Ý chính và bố cục')}
+    ${m.bigIdea?`<div class="big">${esc(m.bigIdea)}</div>`:`<div class="big" style="font-style:normal;font-family:inherit;font-size:6.8pt">Ý chính: hãy tự viết một câu sau khi đọc bản đồ này.</div>`}
     ${strip}${hist}${outline}`);
 }
 
@@ -142,7 +142,7 @@ function structurePanel(m){
   const rows = items.map((it,i)=>{ const lvl = it.level!=null ? it.level : Math.round(Math.min(i, n-1-i)); const center = it.center || (st.type==='chiasm' && n%2===1 && i===Math.floor(mid));
     return `<div class="cr ${center?'pE':cls[Math.min(lvl,3)]} i${Math.min(lvl,4)}"><span class="k">${esc(it.label)}</span><span class="c">${esc(it.range||'')}</span><span>${esc(it.text)}</span></div>`; }).join('');
   const label = {chiasm:'Cấu trúc đồng tâm (chiasm)',inclusio:'Khung bao (inclusio)',parallel:'Cấu trúc song song',linear:'Cấu trúc tuyến tính'}[st.type]||'Cấu trúc';
-  return panel('s6 c-navy', `${ph(label, m.source==='offline'?'gợi ý tự động':'một đề xuất đọc')}<div class="ch">${rows}</div>${st.note?`<p class="note" style="margin-top:1mm">${esc(st.note)}</p>`:''}`);
+  return panel('s6 c-navy', `${ph(label, 'một đề xuất đọc')}<div class="ch">${rows}</div>${st.note?`<p class="note" style="margin-top:1mm">${esc(st.note)}</p>`:''}`);
 }
 function relationSvg(m){
   const C = (m.characters||[]).slice(0,7); if(C.length<2) return '';
@@ -209,7 +209,7 @@ function methodPanel(m){
 function foot(m, p){
   const M = m.method||BD.methodFor(m.genre, m.lang);
   const src = has(m.sources) ? m.sources : M.sources;
-  return `<footer class="foot"><span><b>Bản đồ thể loại văn · ${esc(m.ref)}</b> · Nguồn: ${esc(src.join(' · '))}</span><span>${m.source==='ai'?'Phân tích: AI + tài liệu dự án':'Phân tích tự động offline'} · Trang <span class="pgno">${p}</span></span></footer>`;
+  return `<footer class="foot"><span><b>Bản đồ thể loại văn · ${esc(m.ref)}</b> · Nguồn: ${esc(src.join(' · '))}</span><span>Phân tích trên máy · tài liệu dự án · Trang <span class="pgno">${p}</span></span></footer>`;
 }
 
 
@@ -238,13 +238,13 @@ function wordPanel(m){
   const W = m.wordStudy||[]; if(!W.length) return '';
   const card = w => `<div class="wd"><div class="wh"><span class="lm ${w.language==='Hê-bơ-rơ'?'heb':'grk'}">${esc(w.lemma)}</span><span class="tl">${esc(w.translit)}</span><span class="st">${esc(w.strong)} · ${esc(w.language)}</span></div>
     <div class="gl2"><b>${esc(w.gloss)}</b>${w.vi?` · Truyền Thống thường dịch: <b>“${esc(w.vi)}”</b>`:''}</div>
-    <div class="df">${esc(w.definition)}</div>
+    ${w.defVi && m.lang!=='en' ? `<div class="df vi">${esc(w.defVi)}</div><div class="df en"><b>Tự điển (Anh):</b> ${esc(w.definition)}</div>` : `<div class="df">${esc(w.definition)}</div>`}
     <div class="us"><b>Trong đoạn:</b> câu ${esc(w.inPassage.join(', '))} · <b>Cả Kinh Thánh:</b> ${w.total} lần · <b>Trong sách này:</b> ${w.inBook} lần</div>
     ${w.firstUse?`<div class="us"><b>Lần đầu xuất hiện:</b> ${esc(w.firstUse.ref)} “${esc(w.firstUse.text)}”</div>`:''}
     ${has(w.sameBook)?`<div class="us"><b>Cùng sách:</b> ${esc(w.sameBook.join('; '))}</div>`:''}
     ${has(w.otherBooks)?`<div class="us"><b>Sách khác:</b> ${w.otherBooks.map(o=>`${esc(o.ref)}`).join('; ')}</div>`:''}</div>`;
   return panel('s12 c-plum', `${ph('Nghiên cứu từ nguyên ngữ', 'Hê-bơ-rơ / Hy Lạp · tự điển BDB rút gọn, Abbott-Smith (STEP Bible)')}<div class="wds">${W.map(card).join('')}</div>
-    ${m.source!=='offline'?'':`<p class="note" style="margin-top:.8mm">Từ được chọn vì lặp lại trong đoạn và hiếm trong Kinh Thánh (càng hiếm càng mang nghĩa riêng). Định nghĩa từ tự điển tiếng Anh; chữ Việt là cách bản Truyền Thống thường dịch, do máy đối chiếu. Đối chiếu thêm HALOT (Hê-bơ-rơ) và Louw–Nida (Hy Lạp). Bấm “Bản học thuật đầy đủ” để có định nghĩa bằng tiếng Việt.</p>`}`);
+    <p class="note" style="margin-top:.8mm">Từ được chọn vì lặp lại trong đoạn, hiếm trong Kinh Thánh hoặc mang nặng ý nghĩa thần học. Định nghĩa tiếng Việt soạn sẵn cho các từ then chốt; kèm tự điển tiếng Anh (STEP Bible) và chữ bản Truyền Thống thường dịch. Đào sâu thêm: HALOT (Hê-bơ-rơ), BDAG / Louw–Nida (Hy Lạp).</p>`);
 }
 /* ---------- liên kết bản văn ---------- */
 function intertextPanel(m){
@@ -311,7 +311,7 @@ BD.render = function(m){
     + need('Kỹ thuật văn chương', techPanel(m), BLANK.tech) + need('Tiếng vọng', echoPanel(m), BLANK.echoes);
   const body3 = need('Nguyên ngữ', wordPanel(m), BLANK.words) + need('Liên kết bản văn', intertextPanel(m), BLANK.links) + need('Nói rõ · im lặng', gapsPanel(m), BLANK.gaps) + need('Thông điệp thần học', theologyPanel(m), BLANK.theology) + need('Giáo lý & tài liệu', readingPanel(m), BLANK.reading) + need('Phương pháp đọc', methodPanel(m));
   m._report = report; BD._lastMap = m;
-  const p1 = `<div class="page">${mast(m,g,1)}${m.source==='offline'?`<div class="offnote">${esc(m.offlineNote)}</div>`:''}<div class="grid">${p1body}</div>${foot(m,1)}</div>`;
+  const p1 = `<div class="page">${mast(m,g,1)}<div class="grid">${p1body}</div>${foot(m,1)}</div>`;
   const p2 = `<div class="page">${mast(m,g,2)}<div class="grid">${body2}</div>${foot(m,2)}</div>`;
   const p3 = `<div class="page">${mast(m,g,3)}<div class="grid">${body3}</div>${foot(m,3)}</div>`;
   return `<div class="sheet">${p1}${p2}${p3}</div>`;

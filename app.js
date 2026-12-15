@@ -1,7 +1,8 @@
-/* Giao diện app: nhập bản văn → bản đồ offline hoặc AI → xem, lưu, in. */
+/* Giao diện app: nhập bản văn → một nút vẽ bản đồ (không cần mạng) → xem, lưu, in. */
 (function(){
 const BD = window.BD; const $ = id => document.getElementById(id);
-const LS_KEY = 'bd.apiKey', LS_EFF = 'bd.effort', LS_LIB = 'bd.library';
+const LS_LIB = 'bd.library';
+try { localStorage.removeItem('bd.apiKey'); localStorage.removeItem('bd.effort'); } catch(_){}
 let current = null, zoomed = false;
 
 // danh sách thể loại
@@ -14,10 +15,6 @@ if(!localStorage.getItem('bd.seeded') && window.BD_FULL_SAMPLES){
     const m = Object.assign({}, base, f, { verses: base.verses, verseCount: base.verseCount, genreScores: base.genreScores }); delete m.method; L.push(m); });
   localStorage.setItem(LS_LIB, JSON.stringify(L)); localStorage.setItem('bd.seeded','1');
 }
-// trạng thái mạng
-function netState(){ const on = navigator.onLine; $('net').textContent = on ? BD.t('online') : BD.t('offline'); $('net').classList.toggle('off', !on); updateAIButton(); }
-function updateAIButton(){ $('btnAI').disabled = !navigator.onLine; }
-addEventListener('online', netState); addEventListener('offline', netState);
 
 function status(msg, err){ $('status').innerHTML = msg || ''; $('status').classList.toggle('err', !!err); }
 
@@ -57,7 +54,7 @@ function applyLang(){
   $('btnLang').innerHTML = BD.lang==='en' ? 'VI | <b>EN</b>' : '<b>VI</b> | EN';
   [...$('genre').options].slice(1).forEach(o => { const G = BD.GENRES[o.value]; o.textContent = G.icon+' '+(BD.lang==='en'?G.en:G.vi); });
   document.title = BD.t('title');
-  fillBooks(); fillChapters(); netState();
+  fillBooks(); fillChapters();
 }
 $('btnLang').onclick = () => { BD.lang = BD.lang==='en' ? 'vi' : 'en'; localStorage.setItem('bd.lang', BD.lang); $('text').value=''; $('ref').value=''; status(''); applyLang(); };
 
@@ -82,7 +79,7 @@ function show(map){
     const rep = map._report || []; const blanks = rep.filter(r=>!r.filled).length;
     const pages = $('sheetHost').querySelectorAll('.page').length;
     const done = en ? `✓ all ${rep.length} sections · ${pages} pages${blanks?` · ${blanks} left for you to fill in`:''}` : `✓ đủ ${rep.length}/${rep.length} phần · ${pages} trang${blanks?` · ${blanks} phần có chỗ để tự ghi`:''}`;
-    $('outInfo').textContent = `${map.ref} · ${G.icon} ${en?G.en:G.vi} · ${map.source==='ai'?(en?'full scholarly map':'bản học thuật đầy đủ'):(en?'automatic outline':'bản khung tự động')} · ${done}`;
+    $('outInfo').textContent = `${map.ref} · ${G.icon} ${en?G.en:G.vi} · ${done}`;
   };
   const refit = () => { BD.fitPages($('sheetHost')); fit(); info(); };
   refit(); document.fonts && document.fonts.ready.then(refit);
@@ -98,80 +95,13 @@ function readInput(){
   return { ref, text, genre: $('genre').value || undefined };
 }
 
-// OFFLINE
+// VẼ BẢN ĐỒ (một nút, không cần mạng)
 $('btnOffline').onclick = async () => {
   const inp = readInput(); if(!inp) return;
   await BD.ready();
   try { const m = BD.analyze(inp.ref, inp.text, inp.genre); status(''); show(m); }
   catch(e){ console.error(e); status('Không phân tích được: '+e.message, true); }
 };
-
-function mergeAI(base, ai, forced){
-  const g = forced || (BD.GENRES[ai.genre] ? ai.genre : base.genre);
-  const merged = Object.assign({}, base, ai, { source:'ai', genre: g, ref: base.ref, verses: base.verses, verseCount: base.verseCount, method: BD.methodFor(g, base.lang), genreScores: base.genreScores, created: new Date().toISOString(), context: Object.assign({}, base.context||{}, ai.context||{}), intertext: Object.assign({}, base.intertext||{}, ai.intertext||{}), wordStudy: (ai.wordStudy&&ai.wordStudy.length)?ai.wordStudy:base.wordStudy, people: (ai.people&&ai.people.length)?ai.people:base.people });
-  if(!ai.keywords || !ai.keywords.length) merged.keywords = base.keywords;
-  delete merged.id;
-  return merged;
-}
-
-// MIỄN PHÍ: sao chép lời nhắc sang Claude, dán kết quả lại
-let pending = null;
-$('btnClaude').onclick = async () => {
-  const inp = readInput(); if(!inp) return;
-  await BD.ready();
-  const base = BD.analyze(inp.ref, inp.text, inp.genre);
-  pending = { inp, base };
-  $('promptBox').value = BD.buildPrompt(base.ref, inp.text, base);
-  $('answerBox').value = ''; $('claudeStatus').textContent = '';
-  $('dlgClaude').showModal();
-};
-$('btnCopy').onclick = async () => {
-  const t = $('promptBox').value;
-  try { await navigator.clipboard.writeText(t); }
-  catch(_){ $('promptBox').focus(); $('promptBox').select(); document.execCommand('copy'); }
-  $('btnCopy').textContent = '✓ Đã sao chép'; setTimeout(()=>$('btnCopy').textContent='📋 Sao chép lời nhắc', 2500);
-};
-$('btnDrawAnswer').onclick = () => {
-  if(!pending) return;
-  try {
-    const ai = BD.extractJson($('answerBox').value);
-    const merged = mergeAI(pending.base, ai, pending.inp.genre);
-    saveToLib(merged, true); $('dlgClaude').close(); status('Đã vẽ bản đồ đầy đủ và lưu vào Thư viện.'); show(merged);
-  } catch(e){
-    $('claudeStatus').textContent = 'Chưa đọc được: ' + e.message + ' Hãy chắc là đã dán TRỌN câu trả lời (bấm nút Copy của khối mã). Nếu câu trả lời bị cắt ngang, nhắn Claude “tiếp tục” rồi dán cả hai phần.';
-    $('claudeStatus').classList.add('err');
-  }
-};
-
-// AI bằng khóa API (nâng cao)
-let aborter = null;
-$('btnAI').onclick = async () => {
-  const inp = readInput(); if(!inp) return; $('dlgClaude').open && $('dlgClaude').close();
-  const key = localStorage.getItem(LS_KEY);
-  if(!key){ $('dlgSet').showModal(); status('Hãy nhập khóa API trong Cài đặt trước.', true); return; }
-  await BD.ready();
-  const base = BD.analyze(inp.ref, inp.text, inp.genre);
-  $('btnAI').disabled = true; aborter = new AbortController();
-  const t0 = Date.now();
-  status(`<span class="busy"></span>AI đang đọc và phân tích ${base.ref}… (thường 1–3 phút)`);
-  try {
-    const { aiAnalyze } = await window.loadAI();
-    const ai = await aiAnalyze({ apiKey: key, ref: base.ref, text: inp.text, hint: base, effort: localStorage.getItem(LS_EFF)||'high', signal: aborter.signal,
-      onProgress: n => status(`<span class="busy"></span>AI đang viết bản đồ… ${Math.round(n/100)/10}k ký tự · ${Math.round((Date.now()-t0)/1000)} giây`) });
-    const merged = mergeAI(base, ai, inp.genre);
-    status(`Xong sau ${Math.round((Date.now()-t0)/1000)} giây. Bản đồ đã được lưu tự động vào Thư viện.`);
-    saveToLib(merged, true); show(merged);
-  } catch(e){
-    console.error(e);
-    let msg = e.message;
-    try { const mod = await window.loadAI(); msg = mod.errorText(e); } catch(_){}
-    status('AI chưa làm được: '+msg+' Anh vẫn có thể bấm “Vẽ bản đồ (không cần mạng)”.', true);
-  } finally { updateAIButton(); }
-};
-
-// cài đặt
-$('btnSet').onclick = () => { $('apiKey').value = localStorage.getItem(LS_KEY)||''; $('effort').value = localStorage.getItem(LS_EFF)||'high'; $('dlgSet').showModal(); };
-$('btnSaveKey').onclick = () => { const k = $('apiKey').value.trim(); if(k) localStorage.setItem(LS_KEY, k); else localStorage.removeItem(LS_KEY); localStorage.setItem(LS_EFF, $('effort').value); status(k?'Đã lưu khóa API trên máy này.':'Đã xóa khóa API.'); };
 
 // thư viện
 const lib = () => { try { return JSON.parse(localStorage.getItem(LS_LIB)||'[]'); } catch(_){ return []; } };

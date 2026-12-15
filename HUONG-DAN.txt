@@ -7,11 +7,8 @@ BẢN ĐỒ THỂ LOẠI KINH THÁNH – HƯỚNG DẪN NGẮN
    → nút Chia sẻ → "Thêm vào MH chính". Sau lần mở đầu tiên, app chạy không cần mạng.
    Thư mục "app" chứa bản để đưa lên web (GitHub Pages miễn phí).
 
-3) CÁCH DÙNG: dán tham chiếu + bản văn (có số câu) → "Vẽ bản đồ (không cần mạng)".
-   Bản đầy đủ MIỄN PHÍ: bấm "Bản học thuật đầy đủ (miễn phí qua Claude)" → Sao chép lời nhắc
-   → dán vào Claude (app Claude hoặc claude.ai) → copy câu trả lời → dán lại vào app → Vẽ bản đồ đầy đủ.
-   (Khóa API trong ⚙︎ chỉ là tùy chọn nâng cao, có trả phí; không cần dùng.)
+3) CÁCH DÙNG: chọn sách / chương / câu (hoặc dán tham chiếu + bản văn có số câu) → bấm "✦ Vẽ bản đồ".
+   Mọi phân tích chạy trên máy, không cần mạng, không tốn tiền.
    🖨 In / PDF để in khổ A4. 📚 Thư viện giữ các bản đồ đã lưu (có sẵn 2 bản mẫu).
 
-Mã nguồn: thư mục app (chạy trực tiếp), src/ai.js (phần AI, đóng gói bằng esbuild),
-build-single.py (gộp thành một tệp HTML).
+Mã nguồn: thư mục app (chạy trực tiếp), build-single.py (gộp thành một tệp HTML).

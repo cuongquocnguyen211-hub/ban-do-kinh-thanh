@@ -14,10 +14,8 @@ keep = re.sub(r'url\(([^)]+\.woff2)\)', inl, keep)
 html = html.replace('<link rel="stylesheet" href="fonts/fonts.css">', f'<style>{keep}</style>')
 for css in ('map.css','app.css'):
     html = html.replace(f'<link rel="stylesheet" href="{css}">', '<style>'+open(f'{D}/{css}',encoding='utf-8').read()+'</style>')
-for js in ('data.js','i18n.js','context.js','analyze.js','render.js','samples.js','samples-full.js','app.js'):
+for js in ('data.js','i18n.js','context.js','vi-lex.js','analyze.js','render.js','samples.js','samples-full.js','app.js'):
     html = html.replace(f'<script src="{js}"></script>', '<script>'+open(f'{D}/{js}',encoding='utf-8').read().replace('</script','<\\/script')+'</script>')
-ai = open(f'{D}/ai.bundle.js',encoding='utf-8').read().replace('</script','<\\/script')
-html = re.sub(r'<script type="module">.*?</script>', lambda _: '<script type="module">'+ai+'</script>\n<script>window.loadAI = async () => window.BDAI;</script>', html, flags=re.S)
 # Kinh Thánh (Việt 1934 Truyền Thống + KJV) nhúng sẵn để dùng không cần mạng
 bibles = ''.join('<script>'+open(f'{D}/{b}',encoding='utf-8').read().replace('</script','<\\/script')+'</script>\n' for b in ('bible-vi.js','bible-en.js','xref.js','orig-verses.js','orig-lex.js','otnt.js'))
 html = html.replace('</body>', bibles+'</body>', 1)

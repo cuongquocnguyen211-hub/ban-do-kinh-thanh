@@ -9,10 +9,6 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "dependencies": {
-    "@anthropic-ai/sdk": "^1.21.0",
-    "esbuild": "^0.28.2"
-  },
   "devDependencies": {
     "puppeteer-core": "^26.1.0"
   }

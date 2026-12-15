@@ -1,10 +1,11 @@
 # Bản Đồ Thể Loại Kinh Thánh
 
 App cá nhân: dán một đoạn Kinh Thánh → tự nhận diện thể loại văn → vẽ bản đồ học thuật khổ A4.
-Chạy được khi không có mạng (PWA). Bản học thuật đầy đủ làm miễn phí qua Claude (sao chép lời nhắc, dán kết quả lại).
+Chỉ một nút “Vẽ bản đồ”: mọi phân tích chạy ngay trên máy, không cần mạng, không tốn tiền (PWA).
 
 - Mở trên iPhone bằng Safari → Chia sẻ → Thêm vào MH chính.
-- `cong-cu/` : mã nguồn phần AI (`src/ai.js`, đóng gói bằng esbuild) và `build-single.py` (gộp app thành một tệp HTML).
+- `cong-cu/` : `build-single.py` (gộp app thành một tệp HTML) và `tools/` (các tập lệnh tạo dữ liệu).
+- `vi-lex.js` : định nghĩa tiếng Việt soạn riêng cho gần 600 từ Hê-bơ-rơ / A-ram / Hy Lạp then chốt.
 
 
 ## Nguồn dữ liệu mở

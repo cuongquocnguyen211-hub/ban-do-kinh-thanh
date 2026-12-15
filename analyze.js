@@ -1,5 +1,5 @@
 /* Bộ phân tích OFFLINE: nhận diện thể loại + dựng "bản đồ khung" bằng luật và từ khóa.
-   Mọi kết quả ở đây là gợi ý tự động; phần AI (khi có mạng) viết bản phân tích học thuật đầy đủ. */
+   Toàn bộ chạy trên máy, không cần mạng. */
 (function(){
 const BD = window.BD;
 
@@ -204,10 +204,14 @@ const TIME_WORDS = ['ngày sau','ban đêm','sáng sớm','ban mai','buổi chi�
 function times(verses){ const out=[]; verses.forEach(v=>TIME_WORDS.forEach(w=>{ if(low(v.flat).includes(w)) out.push({ time:w, ref:vref(v) }); })); return out; }
 
 /* ---------- đối thoại ---------- */
-const SPEECH = /(nói|phán|thưa|đáp|hỏi|kêu|la lên|ra lịnh|truyền lịnh|truyền|dặn|bảo|cầu nguyện|hát|said|answered|asked|cried|commanded)([^:“"]{0,40}?)(rằng)?\s*[:“"]/gi;
+const SPEECH_VI = /(nói|phán|thưa|đáp|hỏi|kêu|la lên|ra lịnh|truyền lịnh|truyền|dặn|bảo|cầu nguyện|hát|said|answered|asked|cried|commanded)([^:“"]{0,40}?)(rằng)?\s*[:“"]/gi;
+// KJV không có ngoặc kép: “said unto them, Arise…”
+const SPEECH_EN = /\b(said|saith|spake|answered|asked|cried|commanded|charged|called|prayed)((?:\s+(?:and\s+said|unto|to|him|her|them|me|us|saying|with\s+a\s+loud\s+voice|[A-Z][a-z]+)){0,6}?)()\s*[,:]\s*(?=["“]?[A-Z])/g;
+let SPEECH = SPEECH_VI;
 function dialogue(verses, chars){
   const names = chars.map(c=>c.name);
   const speeches = []; let speechWords = 0, totalWords = 0;
+  SPEECH = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(verses.map(v=>v.flat).join(' ')) ? SPEECH_VI : SPEECH_EN;
   const mainDivine = (chars.find(c=>/Jêsus|Giê-hô-va|Đức Chúa Trời/.test(c.name))||{}).name;
   verses.forEach(v => {
     const s = v.flat; totalWords += s.split(/\s+/).length;
@@ -358,7 +362,6 @@ function analyze(refStr, text, forcedGenre){
   map.emotions = emotions(verses).filter(e=>e.hits.length);
   map.places = places(verses); map.times = times(verses);
   map.questions = BD.methodFor(genre).questions;
-  map.offlineNote = 'Bản đồ khung tự động (không cần mạng). Các mục ghi “gợi ý” do máy đếm và so khớp từ khóa; hãy kiểm chứng bằng bản văn. Bấm “Bản học thuật đầy đủ (miễn phí qua Claude)” để có bản đầy đủ.';
   enrich(map, ref, verses, chars);
   return map;
 }
@@ -488,8 +491,8 @@ function wordStudy(ref, verses){
   const N = 31000;
   const items = Object.keys(cnt).map(sid => { const L = lexOf(sid); if(!L) return null;
     const isName = /^N:/.test(L[5]||''); const total = L[4]||1;
-    const doc = DOCTRINE.some(d=>d[2].includes(sid.slice(0,5))) ? 1.8 : 1;
-    const score = Math.sqrt(cnt[sid]) * Math.pow(Math.log(N/total),1.5) * doc * (isName?0:1) * (total>1500?0.2:1);
+    const doc = (DOCTRINE.some(d=>d[2].includes(sid.slice(0,5))) ? 1.8 : 1) * (BD.viDef && BD.viDef(sid) ? 1.3 : 1);
+    const score = Math.sqrt(cnt[sid]) * Math.pow(Math.log(N/total),1.5) * doc * (isName?0:1) * (total>1500?0.2:1) * (/^[A-Z(]/.test(L[2]||'') && total<=6 ? 0.15 : 1);
     return { sid, L, isName, total, score, refs: uniq(where[sid]) }; }).filter(Boolean);
   const words = items.filter(x=>!x.isName).sort((a,b)=>b.score-a.score).slice(0,10);
   const names = items.filter(x=>x.isName).sort((a,b)=>b.refs.length-a.refs.length).slice(0,8);
@@ -511,7 +514,7 @@ const cleanDef = (t, isName) => { let segs = String(t||'').split(' | ').map(x=>x
     const otherPick = Object.values(byBook).sort((a,b)=>((keyParts(a)[0]<39)===(bi<39)) - ((keyParts(b)[0]<39)===(bi<39))).slice(0,5);
     const L = w.L; const heb = w.sid[0]==='H';
     const fmt = k => { const [b,c,v] = keyParts(k); return refLabel(b,c,v); };
-    return { strong: w.sid.replace(/[A-Z]$/,''), lemma: L[0], translit: L[1], gloss: L[2], definition: cleanDef(L[3]), vi: L[8]||'', language: heb ? 'Hê-bơ-rơ' : 'Hy Lạp',
+    return { strong: w.sid.replace(/[A-Z]$/,''), lemma: L[0], translit: L[1], gloss: L[2], definition: cleanDef(L[3]), defVi: BD.viDef ? BD.viDef(w.sid) : '', vi: L[8]||'', language: heb ? 'Hê-bơ-rơ' : 'Hy Lạp',
       inPassage: w.refs, total: w.total, inBook: same.length + w.refs.length,
       firstUse: firstAll ? { ref: fmt(firstAll), text: bibleText(...keyParts(firstAll)) } : null,
       sameBook: same.slice(0,5).map(fmt), otherBooks: otherPick.map(k => ({ ref: fmt(k), text: bibleText(...keyParts(k)) })) };
