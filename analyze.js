@@ -666,6 +666,114 @@ function inRange(r, range){
 }
 const has = a => Array.isArray(a) ? a.length>0 : !!a;
 
+/* =====================================================================
+   BẢN ĐỒ CẢ SÁCH: thể loại từng chương, bố cục, bối cảnh, nhân vật, địa danh,
+   từ nguyên ngữ đặc trưng, câu then chốt, liên kết với các sách khác.
+   ===================================================================== */
+const DIVINE_COUNT = [
+  ['Đức Giê-hô-va', /Đức Giê-hô-va|Giê-hô-va|\bthe LORD\b|\bJEHOVAH\b/g],
+  ['Đức Chúa Trời', /Đức Chúa Trời|\bGod\b/g],
+  ['Chúa Jêsus / Đấng Christ', /Jêsus|Đấng Christ|\bJesus\b|\bChrist\b/g],
+  ['Đức Thánh Linh / Thần', /Thánh Linh|Thần của Đức|Thần Đức Giê-hô-va|Holy (?:Ghost|Spirit)|Spirit of (?:God|the LORD)/g],
+  ['Đức Chúa Cha', /Đức Chúa Cha|\bCha (?:ta|chúng ta|các ngươi|trên trời)|\bthe Father\b|\bmy Father\b/g]
+];
+const BOOK_KW_STOP = new Set(['chúa','đức','giê-hô-va','lord','god','jêsus','christ','thee','thou','thy','ye','unto','hath','shall','upon','also','therefore']);
+function analyzeBook(bi){
+  const B = BD.lang==='en' ? window.BIBLE_EN : window.BIBLE_VI;
+  const book = BD.BOOKS[bi]; const name = bookName(bi); const chs = B[bi] || [];
+  const ctx = (BD.BOOKCTX||[])[bi] || []; const outline = parseOutline(ctx[5]);
+  const secOf = c => outline.find(s => c>=s.a && c<=s.b);
+  const X = window.XREF || {}, V = window.ORIGV || {};
+  const allVerses = []; const chapters = [];
+  const gCount = {}; BD.GENRE_ORDER.forEach(g=>gCount[g]=0);
+  // từ khóa toàn sách để tìm từ đặc trưng của mỗi chương
+  const bookTf = {};
+  chs.forEach((vs, ci) => vs.forEach(t => tokens(t).forEach(w => { if(!STOP.has(w) && w.length>1 && !/^\d+$/.test(w)) bookTf[w]=(bookTf[w]||0)+1; })));
+  const bookTokens = Object.values(bookTf).reduce((a,b)=>a+b,0) || 1;
+  chs.forEach((vs, ci) => {
+    const c = ci+1; const ps = BD.passage(B, bi, c, 1, vs.length, BD.lang); if(!ps) return;
+    const ref = parseRef(ps.ref); const verses = parseVerses(ps.text, ref);
+    verses.forEach(v => { v.c = c; allVerses.push(v); });
+    const dg = detectGenre(ref, verses, ps.text);
+    gCount[dg.genre] += vs.length;
+    // từ đặc trưng của chương: xuất hiện nhiều trong chương, ít ở phần còn lại của sách
+    const tf = {}; let n = 0; vs.forEach(t => tokens(t).forEach(w => { if(!STOP.has(w) && w.length>1 && !/^\d+$/.test(w) && !BOOK_KW_STOP.has(w)){ tf[w]=(tf[w]||0)+1; n++; } }));
+    const kw = Object.keys(tf).filter(w => tf[w]>=2).map(w => ({ w, s: tf[w] * Math.log(bookTokens/((bookTf[w]||1))) })).sort((a,b)=>b.s-a.s).slice(0,4).map(x=>x.w);
+    // câu được tham chiếu nhiều nhất trong chương
+    let best = null; vs.forEach((t,vi) => { const items = String(X[`${bi}.${c}.${vi+1}`]||'').split('|').filter(Boolean); const sc = items.reduce((s,it)=>s+(+it.split('~')[1]||0),0); if(!best || sc>best.sc) best = { v: vi+1, sc, text: t }; });
+    const first = vs[0].split(/\s+/).slice(0,12).join(' ') + (vs[0].split(/\s+/).length>12?'…':'');
+    chapters.push({ c, verses: vs.length, genre: dg.genre, mixed: !!dg.note, keywords: kw, first, key: best, section: (secOf(c)||{}).label || '' });
+  });
+  const totalV = allVerses.length || 1;
+  const genreShare = BD.GENRE_ORDER.filter(g=>gCount[g]).map(g=>({ genre:g, verses:gCount[g], pct: Math.round(gCount[g]/totalV*100) })).sort((a,b)=>b.verses-a.verses);
+  const genre = (genreShare[0]||{}).genre || book[3];
+  // --- nguyên ngữ: đếm theo câu
+  const cnt = {}, chapHits = {}, firstAt = {};
+  allVerses.forEach(v => { const k = `${bi}.${v.c}.${v.n}`; uniq(origOf(k)).forEach(s => { cnt[s]=(cnt[s]||0)+1; (chapHits[s]=chapHits[s]||{})[v.c]=(chapHits[s][v.c]||0)+1; if(!firstAt[s]) firstAt[s]=`${v.c}:${v.n}`; }); });
+  const lemmas = Object.keys(cnt).map(s => ({ s, L: lexOf(s), n: cnt[s] })).filter(x => x.L);
+  const isName = L => /^N:/.test(L[5]||'');
+  const cleanDef = t => String(t||'').split(' | ').map(x=>x.trim()).filter(x => { const g = (x.match(/[\u0370-\u03FF\u1F00-\u1FFF\u0590-\u05FF]/g)||[]).length; return x && g < x.length*0.25; }).join(' | ').replace(/\b(?:[1-3]\s?)?[A-Z][a-z]{1,3}\.\d+[:.]\d+(?:[\d:.,\s\-–]|al\.)*/g,' ').replace(/\((?:AS|ML|cf\.[^)]*)\)|[†*]/g,'').replace(/\s+([,;:.])/g,'$1').replace(/\s{2,}/g,' ').trim();
+  const docSet = new Set(DOCTRINE.flatMap(d=>d[2]));
+  const topCh = s => Object.entries(chapHits[s]||{}).sort((a,b)=>b[1]-a[1]).slice(0,4).map(e=>`${e[0]} (${e[1]})`);
+  const words = lemmas.filter(x => !isName(x.L) && (x.L[4]||0) >= 3 && x.n >= 3).map(x => {
+    const total = x.L[4]||x.n; const conc = Math.min(1, x.n/total);
+    const sc = Math.sqrt(x.n) * Math.pow(conc, .6) * Math.log(31000/total) * (docSet.has(x.s.slice(0,5)) ? 1.6 : 1) * (BD.viDef && BD.viDef(x.s) ? 2 : 1) * (total>2500 ? .2 : 1);
+    return { ...x, total, conc, sc }; }).sort((a,b)=>b.sc-a.sc).slice(0,12).map(x => ({
+      strong: x.s.replace(/[A-Z]$/,''), lemma: x.L[0], translit: x.L[1], gloss: x.L[2], vi: x.L[8]||'', defVi: BD.viDef ? BD.viDef(x.s) : '', definition: cleanDef(x.L[3]).slice(0, 420),
+      language: x.s[0]==='H' ? 'Hê-bơ-rơ' : 'Hy Lạp', inBook: x.n, total: x.total, pct: Math.round(x.conc*100), chapters: topCh(x.s), first: firstAt[x.s] }));
+  // --- tên riêng: người, địa danh, dân tộc
+  const PV = BD.PERSONS || {}; const pkeys = Object.keys(PV).sort((a,b)=>b.length-a.length);
+  const nameItem = x => { const vi = x.L[8]||''; const nm = vi ? vi.replace(/(^|\s)\S/g, m=>m.toUpperCase()) : x.L[2]; const ch = Object.keys(chapHits[x.s]||{}).map(Number).sort((a,b)=>a-b);
+    const pk = pkeys.find(k => vi.toLowerCase().includes(k));
+    return { name: nm, gloss: x.L[2], original: `${x.L[0]} (${x.L[1]})`, verses: x.n, range: ch.length ? (ch[0]===ch[ch.length-1] ? `ch. ${ch[0]}` : `ch. ${ch[0]}–${ch[ch.length-1]}`) : '', note: pk ? PV[pk] : '' }; };
+  const dedupe = a => a.filter((p,i)=>a.findIndex(q=>q.name===p.name||q.gloss===p.gloss)===i);
+  const names = lemmas.filter(x => isName(x.L)).sort((a,b)=>b.n-a.n);
+  const persons = dedupe(names.filter(x => /P/.test(x.L[5]) && !/L/.test(x.L[5].split('/')[0])).map(nameItem)).slice(0,14);
+  const placesB = dedupe(names.filter(x => /L/.test(x.L[5])).map(nameItem)).slice(0,12);
+  const groups = dedupe(names.filter(x => /G/.test(x.L[5]) && !/[PL]/.test(x.L[5]) && x.L[8] && x.L[2]!=='LORD').map(nameItem)).slice(0,6);
+  // --- Đức Chúa Trời trong sách
+  const allText = allVerses.map(v=>v.flat).join(' ');
+  const divine = DIVINE_COUNT.map(([label, re]) => ({ label, count: (allText.match(re)||[]).length })).filter(d=>d.count>=3);
+  // --- câu then chốt: được các câu khác trong Kinh Thánh tham chiếu đến nhiều nhất
+  const inbound = {};
+  for(const k in X){ String(X[k]).split('|').forEach(it => { if(!it) return; const [tgt, votes] = it.split('~'); const [b,c,v] = tgt.split('-')[0].split('.').map(Number); if(b===bi && +k.split('.')[0]!==bi){ const kk=`${c}.${v}`; inbound[kk]=(inbound[kk]||0)+(+votes||0); } }); }
+  const keyVerses = Object.entries(inbound).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([cv,sc]) => { const [c,v] = cv.split('.').map(Number); return { ref: `${c}:${v}`, c, v, score: sc, text: bibleText(bi,c,v) }; }).sort((a,b)=>a.c-b.c||a.v-b.v);
+  // --- liên kết với các sách khác (tham chiếu chéo đi ra)
+  const toBook = {}, example = {};
+  allVerses.forEach(v => { const k = `${bi}.${v.c}.${v.n}`; String(X[k]||'').split('|').filter(Boolean).forEach(it => { const [tgt, votes] = it.split('~'); const [b,c,vv] = tgt.split('-')[0].split('.').map(Number); if(b===bi) return; toBook[b]=(toBook[b]||0)+(+votes||0); if(!example[b] || +votes > example[b].votes) example[b] = { votes:+votes, from:`${v.c}:${v.n}`, to:`${c}:${vv}`, b, c, v:vv }; }); });
+  const linkBooks = Object.entries(toBook).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([b,sc]) => { b=+b; const e = example[b]; return { book: bookName(b), b, score: sc, from: e.from, to: `${bookName(b)} ${e.to}`, text: bibleText(b, e.c, e.v) }; });
+  // --- Tân Ước trích Cựu Ước
+  const lab = r => { const [b,c,v] = r.split('-')[0].split('.').map(Number); return { b, ref: refLabel(b,c,v) + (r.includes('-')?'-'+r.split('-')[1]:''), text: bibleText(b,c,v) }; };
+  const quotesAll = (window.OTNT||[]).filter(([ot,nt]) => +ot.split('.')[0]===bi || +nt.split('.')[0]===bi).map(([ot,nt]) => ({ ot: lab(ot), nt: lab(nt) }));
+  // --- giáo lý
+  const strongs = {}; lemmas.forEach(x => { const k = x.s.slice(0,5); strongs[k]=(strongs[k]||0)+x.n; });
+  const lowAll = ' '+low(allText)+' ';
+  const docs = DOCTRINE.map(([t,ch,ss,vw]) => ({ t, ch, n: ss.reduce((s,x)=>s+(strongs[x]||0),0) + vw.reduce((s,w)=>s+countOf(lowAll,' '+w+' '),0) })).filter(d=>d.n>=2).sort((a,b)=>b.n-a.n).slice(0,8)
+    .map(d => ({ topic: d.t, count: d.n, ref: `Grudem, Systematic Theology ch.${d.ch}; Berkhof (mục “${d.t}”)` }));
+  // --- loạt bài giảng theo bố cục: mỗi phần một bài, câu chìa khóa = câu được tham chiếu nhiều nhất trong phần
+  const series = (outline.length ? outline : [{ a:1, b:chs.length, label: name }]).map(s => {
+    let best = null; for(let c=s.a; c<=Math.min(s.b, chs.length); c++) (chs[c-1]||[]).forEach((t,vi) => { const sc = inbound[`${c}.${vi+1}`]||0; if(!best || sc>best.sc) best = { c, v:vi+1, sc, text:t }; });
+    return { range: s.a===s.b ? `${s.a}` : `${s.a}–${s.b}`, label: s.label, key: best ? `${best.c}:${best.v}` : '', text: best ? best.text : '' }; });
+  const group = book[5];
+  const reading = [];
+  const ot = bi < 39;
+  reading.push(ot ? `Old Testament Survey: chương về sách ${book[2]} (tác giả, thời điểm, bố cục, thần học).` : `Carson & Moo, An Introduction to the New Testament: chương về ${book[2]}.`);
+  reading.push(`IVP Bible Background Commentary (${ot?'Old':'New'} Testament): phần mở đầu sách ${book[2]} và từng chương.`);
+  if(BD.CTX_SOURCES && BD.CTX_SOURCES[group]) reading.push(BD.CTX_SOURCES[group] + ' (đọc theo thể loại).');
+  if(quotesAll.length) reading.push(`Beale & Carson, Commentary on the New Testament Use of the Old Testament (${quotesAll.length} chỗ trích liên quan đến sách này); Archer & Chirichigno.`);
+  reading.push(ot ? 'HALOT cho các từ Hê-bơ-rơ; Waltke–O’Connor, Biblical Hebrew Syntax.' : 'Louw–Nida, Greek-English Lexicon; BDAG cho các từ Hy Lạp.');
+  if(!ot) reading.push('Everett Ferguson, Backgrounds of Early Christianity / Church History vol.1.');
+  return {
+    kind: 'book', source: 'offline', version: 1, created: new Date().toISOString(), lang: BD.lang,
+    ref: name, title: name, book: book[1], bookEn: book[2], bookIndex: bi, group, genre, genreShare,
+    chapterCount: chs.length, verseCount: allVerses.length, chapters, outline,
+    context: { author: ctx[0]||'', date: ctx[1]||'', setting: ctx[2]||'', purpose: ctx[3]||'', redemptive: ctx[4]||'', source: (BD.CTX_SOURCES||{})[group]||'' },
+    wordStudy: words, persons, places: placesB, groups, divine, keyVerses, linkBooks, quotes: quotesAll.slice(0,14), quoteCount: quotesAll.length,
+    doctrines: docs, series, readingList: reading, method: BD.methodFor(genre, BD.lang)
+  };
+}
+BD.analyzeBook = analyzeBook;
+
 BD.analyze = analyze;
 
 

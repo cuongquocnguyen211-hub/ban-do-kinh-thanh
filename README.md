@@ -1,6 +1,6 @@
 # Bản Đồ Thể Loại Kinh Thánh
 
-App cá nhân: dán một đoạn Kinh Thánh → tự nhận diện thể loại văn → vẽ bản đồ học thuật khổ A4.
+App cá nhân: dán một đoạn Kinh Thánh (hoặc chọn “Cả sách”) → tự nhận diện thể loại văn → vẽ bản đồ học thuật khổ A4.
 Chỉ một nút “Vẽ bản đồ”: mọi phân tích chạy ngay trên máy, không cần mạng, không tốn tiền (PWA).
 
 - Mở trên iPhone bằng Safari → Chia sẻ → Thêm vào MH chính.

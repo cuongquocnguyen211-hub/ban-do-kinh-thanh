@@ -289,8 +289,127 @@ const BLANK = {
   gaps: m => panel('s12 c-navy blank', `${ph('Bản văn nói rõ · bản văn im lặng','tự điền')}<div class="gaps"><div><h4>Bản văn nói rõ</h4><p class="hint">Điều gì được nói thẳng, nhấn mạnh hoặc lặp lại?</p>${lines(3)}</div><div><h4>Bản văn im lặng (khoảng trống)</h4><p class="hint">Điều gì không được kể? Đừng lấp bằng tưởng tượng (Alter ch.6).</p>${lines(3)}</div></div>`),
   theology: m => panel('s12 c-gold blank', `${ph('Thông điệp thần học','tự điền')}<div class="big" style="font-style:normal;font-family:inherit;font-size:6.8pt">Ý chính của đoạn (một câu): ${lines(1)}</div><div class="theo four"><div class="th t1"><h4>Về Đức Chúa Trời</h4>${lines(3)}</div><div class="th t2"><h4>Về con người</h4>${lines(3)}</div><div class="th t3"><h4>Nguyên tắc</h4>${lines(3)}</div><div class="th t4"><h4>Trong chương trình cứu chuộc</h4>${lines(3)}</div></div>`),
 };
+/* ---------- BẢN ĐỒ CẢ SÁCH ---------- */
+const BOOK_QS = ['Sách được viết cho ai, trong hoàn cảnh nào? Hoàn cảnh đó giải thích những nhấn mạnh nào của sách?','Câu then chốt nào tóm tắt mục đích của sách? Vì sao?','Bố cục chia sách thành mấy phần? Mỗi phần góp gì vào ý chính?','Những từ và chủ đề nào lặp lại xuyên suốt sách?','Đức Chúa Trời được bày tỏ thế nào trong sách (danh xưng, việc làm, lời phán)?','Sách nằm ở đâu trong câu chuyện lớn: sáng tạo – sa ngã – cứu chuộc – tạo dựng mới?','Tân Ước dùng sách này (hoặc sách này dùng Cựu Ước) như thế nào?','Hội Thánh hôm nay cần nghe sứ điệp nào của sách? Áp dụng cụ thể ra sao?'];
+function bkMast(m, page){
+  const G = BD.GENRES[m.genre];
+  const geo = `<svg class="geo" viewBox="0 0 800 120" preserveAspectRatio="none"><defs><linearGradient id="mgb" x1="0" x2="1"><stop offset="0" stop-color="${G.color}"/><stop offset="1" stop-color="#1B365D"/></linearGradient></defs><rect width="800" height="120" fill="url(#mgb)"/><g stroke="#C8922E" stroke-opacity=".22" fill="none">${Array.from({length:9},(_,i)=>`<circle cx="700" cy="60" r="${14+i*16}"/>`).join('')}</g></svg>`;
+  if(page!==1) return `<header class="mast mast2">${geo}<div class="in"><div><div class="kicker">Bản đồ cả sách · ${esc(m.ref)} · trang <span class="pgno">${page}</span></div><h1>${esc(m.ref)}: <span>${page===2?'diễn tiến từng chương và nhân vật':page==='+'?'tiếp theo':'nguyên ngữ, liên kết và cách giảng dạy'}</span></h1></div></div></header>`;
+  return `<header class="mast">${geo}<div class="in"><div>
+    <div class="kicker">Bản đồ cả sách · ${esc(m.group)} · Kinh Thánh 1926</div>
+    <h1>${esc(m.ref)}</h1>
+    <div class="sub">${esc(m.bookEn)} · ${m.chapterCount} chương · ${m.verseCount} câu · ${esc(G.vi)}</div></div>
+    <div class="badge"><div class="n">${G.icon}</div><div class="t">${esc(G.vi)}<br>${m.chapterCount} chương</div></div></div></header>`;
+}
+function bkFoot(m, p){
+  const src = (m.method && m.method.sources) || [];
+  return `<footer class="foot"><span><b>Bản đồ cả sách · ${esc(m.ref)}</b> · Nguồn: ${esc([...new Set([m.context.source].concat(src).join(' · ').split(' · ').map(x=>x.trim()).filter(Boolean))].join(' · '))}</span><span>Phân tích trên máy · tài liệu dự án · Trang <span class="pgno">${p}</span></span></footer>`;
+}
+function bkGenre(m){
+  const cells = m.chapters.map(c => { const G = BD.GENRES[c.genre]; return `<span class="bkc${c.mixed?' mx':''}" style="background:${G.color}" title="${esc(G.vi)}">${c.c}</span>`; }).join('');
+  const legend = m.genreShare.map(s => { const G = BD.GENRES[s.genre]; return `<span class="bkl"><i style="background:${G.color}"></i>${G.icon} ${esc(G.vi)} <b>${s.pct}%</b> <span class="note">(${s.verses} câu)</span></span>`; }).join('');
+  return panel('s12 c-navy', `${ph('Thể loại văn theo từng chương', 'mỗi ô là một chương · màu = thể loại')}<div class="bkstrip${m.chapterCount>60?' dense':''}">${cells}</div><div class="bkleg">${legend}</div>
+    <p class="note" style="margin-top:.6mm">Máy nhận diện thể loại từng chương theo vị trí trong Kinh Thánh, các đoạn ngoại lệ đã biết (bài ca, luật, lời chúc phước…) và dấu hiệu trong bản văn. Ô có chấm trắng: bản văn có dấu hiệu pha trộn thể loại, nên đọc kỹ.</p>`);
+}
+function bkIdea(m){
+  const c = m.context; const tiles = [['Chương', m.chapterCount], ['Câu', m.verseCount], ['Phần chính', m.outline.length || 1], ['Chỗ Tân Ước trích', m.quoteCount]];
+  return panel('s12 c-gold', `${ph('Ý chính và mục đích của sách')}<div class="bkidea"><div><div class="big">${esc(c.purpose || 'Mục đích của sách: xem phần bối cảnh.')}</div>
+    ${c.redemptive?`<div class="bkred"><b>Trong chương trình cứu chuộc:</b> ${esc(c.redemptive)}</div>`:''}</div>
+    <div class="bktiles">${tiles.map(t=>`<div class="bkt"><b>${t[1]}</b><span>${esc(t[0])}</span></div>`).join('')}</div></div>`);
+}
+const SEC_COL = ['#1B365D','#C8922E','#1E6C75','#9B2F2F','#5A3F7C','#3E6B37','#8A5A1E','#24497A','#4A4F5C'];
+function bkOutline(m){
+  const O = m.outline.length ? m.outline : [{ a:1, b:m.chapterCount, label: m.ref }];
+  const N = m.chapterCount || 1;
+  const bar = O.map((s,i) => `<div class="bkseg" style="flex:${Math.max(1, Math.min(s.b,N)-s.a+1)};background:${SEC_COL[i%SEC_COL.length]}"><b>${s.a===s.b?s.a:s.a+'–'+s.b}</b></div>`).join('');
+  const rows = O.map((s,i) => { const se = (m.series||[])[i] || {}; return `<div class="bkor"><i style="background:${SEC_COL[i%SEC_COL.length]}"></i><span class="r">ch. ${s.a===s.b?s.a:s.a+'–'+s.b}</span><div><b>${esc(s.label)}</b>${se.key?` <span class="note">· câu then chốt ${esc(se.key)}: “${esc(cut(se.text, 22))}”</span>`:''}</div></div>`; }).join('');
+  return panel('s12 c-red', `${ph('Bố cục cả sách', 'độ dài mỗi khối tỷ lệ với số chương')}<div class="bkbar">${bar}</div><div class="bkout2">${rows}</div>`);
+}
+const cut = (t, n) => { const w = String(t||'').split(/\s+/); return w.slice(0,n).join(' ') + (w.length>n?'…':''); };
+function bkContext(m){
+  const c = m.context; const row = (k, v) => v ? `<div class="cxr"><b>${esc(k)}</b><div>${esc(v)}</div></div>` : '';
+  if(!(c.author||c.date||c.setting)) return '';
+  return panel('s12 c-green', `${ph('Bối cảnh lịch sử của sách', 'tác giả · thời điểm · hoàn cảnh')}<div class="cxg"><div>${row('Tác giả', c.author)}${row('Thời điểm', c.date)}</div><div>${row('Hoàn cảnh & người nhận', c.setting)}${row('Mục đích & chủ đề', c.purpose)}</div></div>
+    ${c.source?`<p class="note" style="margin-top:.8mm">Nguồn bối cảnh: ${esc(c.source)}. Tác giả và thời điểm theo quan điểm truyền thống Tin Lành; chỗ còn tranh luận ghi “có thể”.</p>`:''}`);
+}
+function bkChapters(m){
+  const per = 34; const parts = [];
+  for(let i=0; i<m.chapters.length; i+=per){
+    const rows = m.chapters.slice(i, i+per).map((c, j) => { const G = BD.GENRES[c.genre]; const prev = m.chapters[i+j-1]; const newSec = j===0 || !prev || prev.section!==c.section;
+      return `<tr class="${newSec&&j?'ns':''}"><td class="cn">${c.c}</td><td><span class="gdot" style="background:${G.color}" title="${esc(G.vi)}"></span></td><td class="sec">${newSec?`<b>${esc(c.section)}</b>`:''}</td><td class="kwc">${esc(c.keywords.join(' · '))}</td><td>${c.key?`<span class="r">${c.c}:${c.key.v}</span> ${esc(cut(c.key.text, 16))}`:''}</td></tr>`; }).join('');
+    const a = m.chapters[i].c, b = m.chapters[Math.min(i+per, m.chapters.length)-1].c;
+    parts.push(panel('s12 c-navy', `${ph('Diễn tiến từng chương', m.chapters.length>per?`chương ${a}–${b}`:'phần · từ đặc trưng · câu then chốt')}<table class="bktab"><thead><tr><th>Ch.</th><th></th><th>Thuộc phần</th><th>Từ đặc trưng của chương</th><th>Câu then chốt (được tham chiếu nhiều nhất)</th></tr></thead><tbody>${rows}</tbody></table>`));
+  }
+  return parts.join('');
+}
+function bkPeople(m){
+  const P = m.persons||[], L = m.places||[], T = m.groups||[];
+  const item = p => `<div class="pe"><b>${esc(p.name)}</b> <span class="orig">${esc(p.original)}</span> <span class="r">${p.verses} câu · ${esc(p.range)}</span>${p.note?`<div>${esc(p.note)}</div>`:''}</div>`;
+  const chip = p => `<span class="chip">${esc(p.name)} <span class="note">${p.verses}</span></span>`;
+  const left = P.length ? P.map(item).join('') : '<p class="note">Sách này hầu như không nêu tên người (thường gặp ở thơ, văn khôn ngoan hoặc thư ngắn).</p>';
+  return panel('s6 c-plum', `${ph('Nhân vật chính', 'theo số câu có tên trong nguyên ngữ')}<div class="pp">${left}</div>`)
+    + panel('s6 c-teal', `${ph('Địa danh và dân tộc')}${L.length?`<div class="pp">${L.map(item).join('')}</div>`:'<p class="note">Sách này hầu như không nêu địa danh.</p>'}${T.length?`<div style="margin-top:1mm"><b style="font-size:6.8pt;color:var(--navy)">Dân tộc, nhóm người:</b><div class="chips">${T.map(chip).join('')}</div></div>`:''}`);
+}
+function bkDivine(m){
+  const D = m.divine||[]; const max = Math.max(1, ...D.map(d=>d.count));
+  const body = D.length ? D.map(d => `<div class="bkbr"><span>${esc(d.label)}</span><i style="width:${Math.round(d.count/max*100)}%"></i><b>${d.count}</b></div>`).join('') : '<p class="note">Sách không gọi tên Đức Chúa Trời trực tiếp (như Ê-xơ-tê, Nhã Ca). Hãy tìm sự quan phòng ẩn giấu của Ngài qua các biến cố.</p>';
+  return panel('s6 c-gold', `${ph('Đức Chúa Trời trong sách', 'số lần xuất hiện')}${body}<p class="note" style="margin-top:.6mm">Đếm theo bản ${m.lang==='en'?'KJV':'Truyền Thống 1926'}. Danh xưng nổi bật cho biết sách nhấn mạnh khía cạnh nào của Đức Chúa Trời.</p>`);
+}
+function bkKeyVerses(m){
+  const K = m.keyVerses||[];
+  return panel('s6 c-red', `${ph('Câu then chốt', 'được các sách khác tham chiếu nhiều nhất')}${K.length?`<div class="echo">${K.map(k=>`<div class="ec"><span class="r">${esc(k.ref)}</span><div>${esc(k.text)}</div></div>`).join('')}</div>`:'<p class="note">Chưa có dữ liệu tham chiếu chéo.</p>'}<p class="note" style="margin-top:.6mm">Xếp theo số lượt tham chiếu chéo (OpenBible.info). Nên học thuộc và dùng làm trục cho loạt bài giảng.</p>`);
+}
+function bkWords(m){
+  const W = m.wordStudy||[]; if(!W.length) return '';
+  const card = w => `<div class="wd"><div class="wh"><span class="lm ${w.language==='Hê-bơ-rơ'?'heb':'grk'}">${esc(w.lemma)}</span><span class="tl">${esc(w.translit)}</span><span class="st">${esc(w.strong)} · ${esc(w.language)}</span></div>
+    <div class="gl2"><b>${esc(w.gloss)}</b>${w.vi?` · Truyền Thống thường dịch: <b>“${esc(w.vi)}”</b>`:''}</div>
+    ${w.defVi && m.lang!=='en' ? `<div class="df vi">${esc(w.defVi)}</div><div class="df en"><b>Tự điển (Anh):</b> ${esc(cut(w.definition, 40))}</div>` : `<div class="df">${esc(cut(w.definition, 60))}</div>`}
+    <div class="us"><b>Trong sách:</b> ${w.inBook} câu · <b>Cả Kinh Thánh:</b> ${w.total} lần · <b>${w.pct}%</b> số lần nằm trong sách này</div>
+    <div class="us"><b>Dày nhất ở chương:</b> ${esc(w.chapters.join(', '))} · <b>Lần đầu trong sách:</b> ${esc(w.first)}</div></div>`;
+  return panel('s12 c-plum', `${ph('Từ then chốt của sách theo nguyên ngữ', 'Hê-bơ-rơ / Hy Lạp · STEP Bible')}<div class="wds">${W.map(card).join('')}</div>
+    <p class="note" style="margin-top:.8mm">Từ được chọn vì xuất hiện nhiều trong sách mà tương đối hiếm ở nơi khác (đặc trưng của sách), hoặc mang nặng ý nghĩa thần học. Đào sâu: HALOT (Hê-bơ-rơ), BDAG / Louw–Nida (Hy Lạp).</p>`);
+}
+function bkLinks(m){
+  const Lk = m.linkBooks||[]; if(!Lk.length) return '';
+  const max = Math.max(1, ...Lk.map(x=>x.score));
+  return panel('s6 c-teal', `${ph('Liên kết với các sách khác', 'tham chiếu chéo')}${Lk.map(x=>`<div class="bkbr bkbr2"><span>${esc(x.book)}</span><i style="width:${Math.round(x.score/max*100)}%;background:${x.b<39?'var(--teal)':'var(--plum)'}"></i><b>${x.score}</b></div><div class="note bkex">${esc(x.from)} → ${esc(x.to)}: “${esc(cut(x.text, 14))}”</div>`).join('')}
+    <p class="note" style="margin-top:.6mm">Xanh lam: Cựu Ước · tím: Tân Ước. Thanh càng dài, hai sách càng nhiều chỗ nối nhau.</p>`);
+}
+function bkQuotes(m){
+  const Q = m.quotes||[];
+  const body = Q.length ? Q.map(x=>`<div class="ix"><span class="r">${esc(x.ot.ref)}</span> ${esc(cut(x.ot.text, 16))}<br>→ <span class="r">${esc(x.nt.ref)}</span> ${esc(cut(x.nt.text, 16))}</div>`).join('') + (m.quoteCount>Q.length?`<p class="note">… và ${m.quoteCount-Q.length} chỗ khác.</p>`:'')
+    : `<p class="note">Trong danh sách 242 cặp trích dẫn của dự án (“Old Testament Quotes in the New Testament”), ${m.bookIndex<39?'Tân Ước không trích trực tiếp sách này. Hãy tìm tiếng vọng và chủ đề chung ở khung liên kết bên cạnh.':'sách này không trích dẫn trực tiếp Cựu Ước. Hãy tìm tiếng vọng và hình ảnh Cựu Ước ở khung liên kết bên cạnh.'}</p>`;
+  return panel('s6 c-navy', `${ph(m.bookIndex<39?'Tân Ước trích sách này':'Sách này trích Cựu Ước', `${m.quoteCount} chỗ`)}<div class="ixc">${body}</div><p class="note">Xem Beale & Carson, Commentary on the NT Use of the OT; Archer & Chirichigno.</p>`);
+}
+function bkTheology(m){
+  const c = m.context, D = m.doctrines||[];
+  return panel('s12 c-gold', `${ph('Thông điệp thần học của sách')}<div class="theo">
+    <div class="th t1"><h4>Chủ đề và mục đích</h4>${esc(c.purpose||'')}</div>
+    <div class="th t2"><h4>Trong chương trình cứu chuộc</h4>${esc(c.redemptive||'')}</div>
+    <div class="th t3"><h4>Giáo lý nổi bật</h4>${D.length?D.map(d=>`<div>• <b>${esc(d.topic)}</b> <span class="note">(${d.count})</span></div>`).join(''):'—'}</div></div>
+    ${D.length?`<p class="note" style="margin-top:.8mm">Tra cứu giáo lý: ${esc(D.slice(0,4).map(d=>d.ref.split(';')[0]+' – '+d.topic).join(' · '))}.</p>`:''}`);
+}
+function bkSeries(m){
+  const S = m.series||[];
+  return panel('s12 c-red', `${ph('Loạt bài giảng gợi ý cho cả sách', `${S.length} bài theo bố cục`)}<div class="outline">${S.map((s,i)=>`<div class="ol"><span class="r">${esc(s.range)}</span><div><b>Bài ${i+1}. ${esc(s.label)}</b>${s.key?` <span class="note">— câu chìa khóa ${esc(s.key)}: “${esc(cut(s.text, 24))}”</span>`:''}</div></div>`).join('')}</div>
+    <p class="note" style="margin-top:.8mm">Mỗi bài đi theo một phần của bố cục; câu chìa khóa là câu được tham chiếu nhiều nhất trong phần đó. Muốn vẽ bản đồ chi tiết cho một đoạn, chọn chương và câu rồi bấm “Vẽ bản đồ”.</p>`);
+}
+function bkReading(m){
+  return panel('s12 c-green', `${ph('Tài liệu đọc thêm cho sách', 'từ thư viện tài liệu của dự án')}<div class="two"><div>${(m.readingList||[]).slice(0,3).map(r=>`<div class="rl">• ${esc(r)}</div>`).join('')}</div><div>${(m.readingList||[]).slice(3).map(r=>`<div class="rl">• ${esc(r)}</div>`).join('')}</div></div>`);
+}
+BD.renderBook = function(m){
+  const report = []; const need = (title, html, fb) => { report.push({ title, filled: !!html }); return html || (fb ? fb() : panel('s12 c-navy', `${ph(title)}<p class="note">Chưa có dữ liệu cho phần này.</p>`)); };
+  m.questions = BOOK_QS;
+  const p1 = need('Thể loại theo chương', bkGenre(m)) + need('Ý chính', bkIdea(m)) + need('Bố cục', bkOutline(m)) + need('Bối cảnh', bkContext(m)) + need('Đức Chúa Trời trong sách', bkDivine(m)) + need('Câu then chốt', bkKeyVerses(m));
+  const p2 = need('Diễn tiến từng chương', bkChapters(m)) + need('Nhân vật · địa danh', bkPeople(m));
+  const p3 = need('Từ nguyên ngữ', bkWords(m)) + need('Liên kết sách khác', bkLinks(m)) + need('Trích dẫn', bkQuotes(m)) + need('Thần học', bkTheology(m)) + need('Loạt bài giảng', bkSeries(m)) + need('Tài liệu', bkReading(m)) + need('Phương pháp đọc', methodPanel(m));
+  m._report = report; BD._lastMap = m;
+  const page = (n, body) => `<div class="page">${bkMast(m,n)}<div class="grid">${body}</div>${bkFoot(m,n)}</div>`;
+  return `<div class="sheet">${page(1,p1)}${page(2,p2)}${page(3,p3)}</div>`;
+};
 /* ---------- ráp các trang ---------- */
 BD.render = function(m){
+  if(m.kind==='book') return BD.renderBook(m);
   const g = m.genre;
   const report = [];
   const need = (title, html, blank) => { report.push({ title, filled: !!html }); return html || blank(m); };
@@ -317,7 +436,7 @@ BD.render = function(m){
   return `<div class="sheet">${p1}${p2}${p3}</div>`;
 };
 /* trang nối tiếp khi một trang quá đầy */
-BD.contPage = function(){ const m = BD._lastMap; return `<div class="page">${mast(m,m.genre,'+')}<div class="grid"></div>${foot(m,'+')}</div>`; };
+BD.contPage = function(){ const m = BD._lastMap; if(m.kind==='book') return `<div class="page">${bkMast(m,'+')}<div class="grid"></div>${bkFoot(m,'+')}</div>`; return `<div class="page">${mast(m,m.genre,'+')}<div class="grid"></div>${foot(m,'+')}</div>`; };
 })();
 /* Thu nhỏ nội dung trang nếu vượt khổ A4 (297mm), để khi in mỗi trang vừa một tờ. */
 BD.fitPages = function(root){

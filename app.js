@@ -40,11 +40,22 @@ function fillBooks(){
 }
 async function fillChapters(){
   const bi = +$('pkBook').value; const n = BD.BOOKS[bi][4]; const cur = $('pkCh').value;
-  $('pkCh').innerHTML = Array.from({length:n},(_,i)=>`<option value="${i+1}">${BD.t('chapter')} ${i+1}</option>`).join('');
-  $('pkCh').value = (cur && +cur<=n) ? cur : 1;
+  $('pkCh').innerHTML = `<option value="0">${BD.t('wholeBook')}</option>` + Array.from({length:n},(_,i)=>`<option value="${i+1}">${BD.t('chapter')} ${i+1}</option>`).join('');
+  $('pkCh').value = (cur!=='' && cur!=null && +cur<=n) ? cur : 1;
+  syncBookMode();
 }
 $('pkBook').onchange = () => { $('pkCh').value = ''; fillChapters(); $('pkFrom').value=''; $('pkTo').value=''; };
-$('btnFetch').onclick = () => fillPassage(+$('pkBook').value, +$('pkCh').value, +$('pkFrom').value||1, +$('pkTo').value||0);
+// chọn “Cả sách”: vẽ bản đồ cho toàn bộ sách
+let bookPick = null;
+function syncBookMode(){ const whole = $('pkCh').value==='0'; $('pkFrom').disabled = $('pkTo').disabled = whole; if(!whole) bookPick = null; }
+function pickWholeBook(bi){
+  bookPick = bi; const b = BD.BOOKS[bi]; const nm = BD.lang==='en' ? b[2] : b[1];
+  $('ref').value = nm; $('text').value = BD.t('wholeBookText')(nm, b[4]); $('pkFrom').value=''; $('pkTo').value='';
+  status(BD.t('wholeBookReady')(nm, b[4]));
+}
+$('pkCh').onchange = () => { syncBookMode(); if($('pkCh').value==='0') pickWholeBook(+$('pkBook').value); };
+$('ref').addEventListener('input', () => { bookPick = null; }); $('text').addEventListener('input', () => { bookPick = null; });
+$('btnFetch').onclick = () => $('pkCh').value==='0' ? pickWholeBook(+$('pkBook').value) : fillPassage(+$('pkBook').value, +$('pkCh').value, +$('pkFrom').value||1, +$('pkTo').value||0);
 
 // ngôn ngữ
 function applyLang(){
@@ -97,6 +108,13 @@ function readInput(){
 
 // VẼ BẢN ĐỒ (một nút, không cần mạng)
 $('btnOffline').onclick = async () => {
+  if(bookPick !== null){
+    status(`<span class="busy"></span>${BD.t('bookBusy')}`);
+    await BD.ready(); await new Promise(r => setTimeout(r, 30));
+    try { const m = BD.analyzeBook(bookPick); status(''); show(m); }
+    catch(e){ console.error(e); status('Không phân tích được: '+e.message, true); }
+    return;
+  }
   const inp = readInput(); if(!inp) return;
   await BD.ready();
   try { const m = BD.analyze(inp.ref, inp.text, inp.genre); status(''); show(m); }

@@ -8,6 +8,7 @@ BẢN ĐỒ THỂ LOẠI KINH THÁNH – HƯỚNG DẪN NGẮN
    Thư mục "app" chứa bản để đưa lên web (GitHub Pages miễn phí).
 
 3) CÁCH DÙNG: chọn sách / chương / câu (hoặc dán tham chiếu + bản văn có số câu) → bấm "✦ Vẽ bản đồ".
+   Muốn bản đồ cho cả sách: chọn sách, ở ô chương chọn "📖 Cả sách" → bấm "✦ Vẽ bản đồ".
    Mọi phân tích chạy trên máy, không cần mạng, không tốn tiền.
    🖨 In / PDF để in khổ A4. 📚 Thư viện giữ các bản đồ đã lưu (có sẵn 2 bản mẫu).
 
