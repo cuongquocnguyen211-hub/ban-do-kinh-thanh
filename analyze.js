@@ -754,6 +754,44 @@ function analyzeBook(bi){
   const series = (outline.length ? outline : [{ a:1, b:chs.length, label: name }]).map(s => {
     let best = null; for(let c=s.a; c<=Math.min(s.b, chs.length); c++) (chs[c-1]||[]).forEach((t,vi) => { const sc = inbound[`${c}.${vi+1}`]||0; if(!best || sc>best.sc) best = { c, v:vi+1, sc, text:t }; });
     return { range: s.a===s.b ? `${s.a}` : `${s.a}–${s.b}`, label: s.label, key: best ? `${best.c}:${best.v}` : '', text: best ? best.text : '' }; });
+  // --- sơ đồ kịch tính (dramatic art) cho sách tường thuật: chia sách thành ~10 đơn vị theo bố cục
+  let drama = null;
+  const narrShare = genreShare.filter(s => s.genre==='narrative' || s.genre==='discourse').reduce((a,s)=>a+s.pct,0);
+  if((genre==='narrative' || genre==='discourse' || narrShare >= 50) && chs.length >= 2){
+    const nameVerses = {}; allVerses.forEach(v => uniq(origOf(`${bi}.${v.c}.${v.n}`)).forEach(s => { const L = lexOf(s); if(L && /^N:/.test(L[5]||'') && /P/.test(L[5])) (nameVerses[s]=nameVerses[s]||new Set()).add(`${v.c}:${v.n}`); }));
+    const nameOf = s => { const L = lexOf(s); const vi = L[8]||''; return vi ? vi.replace(/(^|\s)\S/g, m=>m.toUpperCase()) : L[2]; };
+    // gộp tên cũ và tên mới của cùng một người (Áp-ram → Áp-ra-ham, Sa-rai → Sa-ra)
+    const ALIAS = { 'Áp-ram':'Áp-ra-ham', 'Sa-rai':'Sa-ra', 'Abram':'Abraham', 'Sarai':'Sarah' };
+    Object.keys(nameVerses).forEach(s => { const al = ALIAS[nameOf(s)]; if(!al) return; const tgt = Object.keys(nameVerses).find(t => t!==s && nameOf(t)===al); if(tgt){ nameVerses[s].forEach(r => nameVerses[tgt].add(r)); delete nameVerses[s]; } });
+    const chapIntensity = chs.map((vs) => { const t = ' '+low(vs.join(' '))+' '; let s = 0; CONFLICT.forEach(w => { s += countOf(t, ' '+w); }); ['nầy','kìa','behold'].forEach(w=>{ s += countOf(t, w)*.5; }); return s / Math.max(8, vs.length); });
+    const N = chs.length, maxLen = Math.max(1, Math.ceil(N/10));
+    const secs = outline.length ? outline : [{ a:1, b:N, label: name }];
+    const units = [];
+    secs.forEach(s => { const b = Math.min(s.b, N); const len = b - s.a + 1; if(len < 1) return; const k = Math.ceil(len/maxLen); const step = len/k;
+      for(let i=0;i<k;i++){ const a = s.a + Math.round(i*step), e = s.a + Math.round((i+1)*step) - 1; units.push({ a, b: Math.max(a,e), label: s.label, part: k>1 ? i+1 : 0, parts: k }); } });
+    const scenes = units.map((u,i) => {
+      const uv = allVerses.filter(v => v.c>=u.a && v.c<=u.b);
+      const inten = chapIntensity.slice(u.a-1, u.b).reduce((x,y)=>x+y,0) / (u.b-u.a+1);
+      const who = Object.keys(nameVerses).map(s => ({ s, n: [...nameVerses[s]].filter(r => { const c = +r.split(':')[0]; return c>=u.a && c<=u.b; }).length })).filter(x=>x.n).sort((a,b)=>b.n-a.n).slice(0,3).map(x=>nameOf(x.s));
+      let best = null; uv.forEach(v => { const sc = inbound[`${v.c}.${v.n}`]||0; if(!best || sc>best.sc) best = { v, sc }; });
+      const emo = {}; emotions(uv).forEach(e => e.hits.forEach(h => { emo[h.emo]=(emo[h.emo]||0)+1; }));
+      const topEmo = Object.entries(emo).sort((a,b)=>b[1]-a[1])[0];
+      const extra = who.find(w => !low(u.label).includes(low(w)));
+      const title = u.part ? `${u.label}${extra ? ' · '+extra : ` (${u.part}/${u.parts})`}` : u.label;
+      return { n: i+1, range: u.a===u.b ? `ch. ${u.a}` : `ch. ${u.a}–${u.b}`, title, event: best ? `${best.v.c}:${best.v.n} “${best.v.flat.split(/\s+/).slice(0,16).join(' ')}${best.v.flat.split(/\s+/).length>16?'…':''}”` : '', characters: who, place: '', intensity: inten, tension: 0, emotion: topEmo ? topEmo[0] : '' };
+    });
+    let ci = scenes.length>2 ? scenes.slice(1).reduce((b,s,i)=> s.intensity > scenes[b].intensity ? i+1 : b, 1) : scenes.length-1;
+    scenes.forEach((s,i) => { const base = i<=ci ? 2 + 7*(i/(ci||1)) : 9 - 6*((i-ci)/((scenes.length-1-ci)||1)); s.tension = Math.max(1, Math.min(10, Math.round(base + Math.min(1.5, s.intensity*3)))); });
+    scenes[ci].tension = 10;
+    const plot = scenes.map((s,i) => ({ stage: i===0 ? 'Bối cảnh' : i===ci ? 'Cao trào' : i<ci ? (i===1 && ci>2 ? 'Biến cố gây xung đột' : 'Phát triển xung đột') : (i===scenes.length-1 ? 'Kết thúc' : i===ci+1 ? 'Giải quyết' : 'Kết quả'), range: s.range, text: s.title }));
+    // quan hệ nhân vật: cùng xuất hiện trong một câu
+    const topP = Object.keys(nameVerses).sort((a,b)=>nameVerses[b].size-nameVerses[a].size).filter((s,i,a)=>a.findIndex(t=>nameOf(t)===nameOf(s))===i).slice(0,8);
+    const characters = topP.map(s => { const ch = [...nameVerses[s]].map(r=>+r.split(':')[0]); const pk = Object.keys(BD.PERSONS||{}).sort((a,b)=>b.length-a.length).find(k => (lexOf(s)[8]||'').toLowerCase().includes(k));
+      return { name: nameOf(s), count: nameVerses[s].size, role: '', note: `${nameVerses[s].size} câu · ch. ${Math.min(...ch)}–${Math.max(...ch)}${pk ? ' · '+BD.PERSONS[pk] : ''}` }; });
+    const relations = [];
+    for(let i=0;i<topP.length;i++) for(let j=i+1;j<topP.length;j++){ const A = nameVerses[topP[i]], Bv = nameVerses[topP[j]]; let sh = 0; A.forEach(r => { if(Bv.has(r)) sh++; }); if(sh >= 2) relations.push({ from: nameOf(topP[i]), to: nameOf(topP[j]), label: `cùng xuất hiện ${sh} câu`, weak: true }); }
+    drama = { scenes, plot, climaxIndex: ci, plotMode: 'conflict', characters, relations, emotionArc: scenes.filter(s=>s.emotion).map(s=>({ scene: s.n, emotion: s.emotion })) };
+  }
   const group = book[5];
   const reading = [];
   const ot = bi < 39;
@@ -769,7 +807,8 @@ function analyzeBook(bi){
     chapterCount: chs.length, verseCount: allVerses.length, chapters, outline,
     context: { author: ctx[0]||'', date: ctx[1]||'', setting: ctx[2]||'', purpose: ctx[3]||'', redemptive: ctx[4]||'', source: (BD.CTX_SOURCES||{})[group]||'' },
     wordStudy: words, persons, places: placesB, groups, divine, keyVerses, linkBooks, quotes: quotesAll.slice(0,14), quoteCount: quotesAll.length,
-    doctrines: docs, series, readingList: reading, method: BD.methodFor(genre, BD.lang)
+    doctrines: docs, series, readingList: reading, method: BD.methodFor(genre, BD.lang),
+    ...(drama || {})
   };
 }
 BD.analyzeBook = analyzeBook;

@@ -342,12 +342,12 @@ function bkChapters(m){
   }
   return parts.join('');
 }
-function bkPeople(m){
+function bkPeople(m, placesOnly){
   const P = m.persons||[], L = m.places||[], T = m.groups||[];
   const item = p => `<div class="pe"><b>${esc(p.name)}</b> <span class="orig">${esc(p.original)}</span> <span class="r">${p.verses} câu · ${esc(p.range)}</span>${p.note?`<div>${esc(p.note)}</div>`:''}</div>`;
   const chip = p => `<span class="chip">${esc(p.name)} <span class="note">${p.verses}</span></span>`;
   const left = P.length ? P.map(item).join('') : '<p class="note">Sách này hầu như không nêu tên người (thường gặp ở thơ, văn khôn ngoan hoặc thư ngắn).</p>';
-  return panel('s6 c-plum', `${ph('Nhân vật chính', 'theo số câu có tên trong nguyên ngữ')}<div class="pp">${left}</div>`)
+  return (placesOnly ? '' : panel('s6 c-plum', `${ph('Nhân vật chính', 'theo số câu có tên trong nguyên ngữ')}<div class="pp">${left}</div>`))
     + panel('s6 c-teal', `${ph('Địa danh và dân tộc')}${L.length?`<div class="pp">${L.map(item).join('')}</div>`:'<p class="note">Sách này hầu như không nêu địa danh.</p>'}${T.length?`<div style="margin-top:1mm"><b style="font-size:6.8pt;color:var(--navy)">Dân tộc, nhóm người:</b><div class="chips">${T.map(chip).join('')}</div></div>`:''}`);
 }
 function bkDivine(m){
@@ -400,8 +400,8 @@ function bkReading(m){
 BD.renderBook = function(m){
   const report = []; const need = (title, html, fb) => { report.push({ title, filled: !!html }); return html || (fb ? fb() : panel('s12 c-navy', `${ph(title)}<p class="note">Chưa có dữ liệu cho phần này.</p>`)); };
   m.questions = BOOK_QS;
-  const p1 = need('Thể loại theo chương', bkGenre(m)) + need('Ý chính', bkIdea(m)) + need('Bố cục', bkOutline(m)) + need('Bối cảnh', bkContext(m)) + need('Đức Chúa Trời trong sách', bkDivine(m)) + need('Câu then chốt', bkKeyVerses(m));
-  const p2 = need('Diễn tiến từng chương', bkChapters(m)) + need('Nhân vật · địa danh', bkPeople(m));
+  const p1 = need('Thể loại theo chương', bkGenre(m)) + need('Ý chính', bkIdea(m)) + need('Bố cục', bkOutline(m)) + (m.scenes ? need('Sơ đồ kịch tính', plotPanel(m)) : '') + need('Bối cảnh', bkContext(m)) + need('Đức Chúa Trời trong sách', bkDivine(m)) + need('Câu then chốt', bkKeyVerses(m));
+  const p2 = need('Diễn tiến từng chương', bkChapters(m)) + (m.scenes && has(m.characters) ? need('Quan hệ nhân vật', charPanel(m)) + need('Nhân vật · địa danh', bkPeople(m, true)) : need('Nhân vật · địa danh', bkPeople(m)));
   const p3 = need('Từ nguyên ngữ', bkWords(m)) + need('Liên kết sách khác', bkLinks(m)) + need('Trích dẫn', bkQuotes(m)) + need('Thần học', bkTheology(m)) + need('Loạt bài giảng', bkSeries(m)) + need('Tài liệu', bkReading(m)) + need('Phương pháp đọc', methodPanel(m));
   m._report = report; BD._lastMap = m;
   const page = (n, body) => `<div class="page">${bkMast(m,n)}<div class="grid">${body}</div>${bkFoot(m,n)}</div>`;
