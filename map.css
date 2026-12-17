@@ -315,3 +315,7 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;font-size:6.1pt;li
 .lvpts>div{border:.3mm solid var(--line);border-left:1mm solid var(--red);border-radius:1.2mm;padding:1mm 1.6mm;font-size:6.7pt;background:#fff}
 .lvpts .n{font-weight:900;color:var(--red);margin-right:1.2mm}.lvpts .r{font-weight:800;color:var(--gold);margin-right:1mm}
 .lvpts .v{display:block;margin-top:.4mm;font-size:6pt;color:var(--mute);font-weight:600}
+.lvhint{border:.5mm solid var(--red);border-radius:1.6mm;padding:1.4mm 2.4mm;margin-bottom:1.6mm;background:#fff}
+.lvhint .k{font-size:6pt;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--red)}
+.lvhint .tp{font-size:9.4pt;font-weight:900;color:var(--navy);margin:.4mm 0 .8mm}.lvhint .tp i{font-style:normal;font-weight:700;font-size:7pt;color:var(--mute)}
+.lvhint ol{padding-left:5mm;font-size:8pt;font-weight:600;display:flex;flex-direction:column;gap:.5mm}

@@ -12,11 +12,12 @@ const wordRe = w => new RegExp('(^|[^\\p{L}])' + reEsc(w) + '(?=[^\\p{L}]|$)', '
 const vref = v => BD.vref(v);
 const DIVN = /Đấng ngồi trên ngai|Chiên Con|the Lamb|Đức Chúa Jêsus|Chúa Jêsus|Đức Giê-hô-va|Đức Chúa Trời|Đức Thánh Linh|Thánh Linh|Đức Chúa Cha|Đấng Christ|Đấng Rất Cao|the LORD|God|Jesus|Christ/;
 
+const MAJOR = /^(?:khỏi \S+ ngày|\S+ ngày sau|sau (?:đó|các việc)|(?:đang )?khi (?:[^,]{0,50})(?:đã đến|trở lại|trở về|trải qua|vào thành|đến thành|ra khỏi)|(?:after|when)\b[^,]{0,40}\b(?:were come|came|returned|abode))/i;
 function units(map, verses){
   const out = [];
   const ol = (map.outline||[]).filter(o => o.range);
-  if(ol.length >= 2 && ol.length <= 9){
-    ol.forEach(o => { const vs = verses.filter(v => BD._A.inRange(vref(v), o.range)); if(vs.length) out.push({ range: o.range, label: o.summary || o.label || '', vs }); });
+  if(ol.length >= 2 && ol.length <= 12){
+    ol.forEach(o => { const vs = verses.filter(v => BD._A.inRange(vref(v), o.range)); if(vs.length) out.push({ range: o.range, label: o.summary || o.label || '', vs, major: MAJOR.test(o.summary||'') || MAJOR.test(vs[0].flat.slice(0,60)) }); });
   }
   if(out.length < 2 || out.reduce((s,u)=>s+u.vs.length,0) < verses.length*0.8){
     out.length = 0;
@@ -24,8 +25,8 @@ function units(map, verses){
     for(let i=0;i<verses.length;i+=size){ const vs = verses.slice(i,i+size); out.push({ range: BD.vrange(vs[0], vs[vs.length-1]), label: '', vs }); }
   }
   // gộp khi quá nhiều đơn vị (tối đa 7)
-  while(out.length > 7){ let k = 0, best = 1e9; for(let i=0;i<out.length-1;i++){ const n = out[i].vs.length + out[i+1].vs.length; if(n < best){ best = n; k = i; } }
-    const a = out[k], b = out[k+1]; const vs = a.vs.concat(b.vs); out.splice(k, 2, { range: BD.vrange(vs[0], vs[vs.length-1]), label: [a.label,b.label].filter(Boolean).join(' · '), vs }); }
+  while(out.length > 10){ let k = 0, best = 1e9; for(let i=0;i<out.length-1;i++){ const n = out[i].vs.length + out[i+1].vs.length; if(n < best){ best = n; k = i; } }
+    const a = out[k], b = out[k+1]; const vs = a.vs.concat(b.vs); out.splice(k, 2, { range: BD.vrange(vs[0], vs[vs.length-1]), label: [a.label,b.label].filter(Boolean).join(' · '), vs, major: a.major }); }
   return out;
 }
 
@@ -94,6 +95,24 @@ function subjectOf(vs, chars, prev){
   return names[0] ? names[0].name : (/\b(chúng ta|anh em|các ngươi|ye|we|you)\b/i.test(text) ? (BD.lang==='en'?'the readers':'người nghe / người đọc') : (BD.lang==='en'?'the speaker':'người nói trong bản văn'));
 }
 const COMMONV = /^to (?:say|be|come|go|come\/go|become|have|do|make|give|speak|answer)(?:$|[:;,\s])/i;
+const SCUES = [
+  [/vinh hiển|sáng lòa|biến hóa|sáng rực|oai nghi|glory|transfigured/, 'nghe', 'Đấng có vinh quang'],
+  [/chữa|lành bịnh|được lành|đuổi quỉ|quở|phép lạ|healed|cast out|rebuked/, 'tin cậy', 'Đấng có quyền năng'],
+  [/bị nộp|bị giết|sẽ sống lại|chịu khổ|chịu đau|betrayed|be killed|suffer/, 'tin lời', 'Đấng biết trước tương lai'],
+  [/thuế|đồng bạc|bánh|câu cá|của cải|cung cấp|tribute|bread|money/, 'vâng phục', 'Đấng có quyền cung ứng'],
+  [/tha tội|tha thứ|forgive/, 'đến với', 'Đấng tha tội'],
+  [/dựng nên|làm nên|create|made/, 'thờ phượng', 'Đấng Tạo Hóa'],
+  [/chăn chiên|người chăn|đấng chăn|chăn giữ|chăn dắt|shepherd/, 'nương cậy', 'Đấng chăn giữ'],
+  [/ngai|trị vì|nước thiên đàng|nước đức chúa trời|throne|kingdom/, 'tôn thờ', 'Đấng đang cai trị'],
+  [/yêu thương|thương xót|nhơn từ|love|mercy/, 'đáp lại tình yêu của', 'Đấng yêu thương'],
+  [/xưng công bình|sự công bình|righteous|justif/, 'tin nhận', 'Đấng xưng công bình cho người tin'],
+  [/huyết|chuộc|sinh tế|của lễ|blood|sacrifice|ransom/, 'ngước nhìn', 'Đấng chịu chết thay'],
+  [/cầu nguyện|kêu cầu|pray/, 'cầu nguyện với', 'Đấng nghe lời cầu nguyện'],
+  [/đừng sợ|chớ sợ|ở cùng|fear not/, 'tin cậy', 'Đấng ở cùng chúng ta'],
+  [/phán|lời|word/, 'nghe lời', 'Đấng đang phán', .3]
+];
+// cặp gợi ý theo chủ đề thần học Kinh Thánh (cùng thứ tự với BD.BT_THEMES)
+const THP = [['thờ phượng','Đấng Tạo Hóa'],['bước đi với','Đấng giữ giao ước'],['tôn thờ','Đấng đang cai trị'],['đến gần','Đấng ở giữa dân Ngài'],['ăn năn trước','Đấng phán xét công bình'],['ngước nhìn','Đấng chịu chết thay'],['theo','Đấng giải cứu'],['tôn vinh','Đấng Christ, Vua đã hứa'],['sống xứng đáng với','Đấng đã gọi chúng ta'],['nương cậy','Đấng ban Thánh Linh'],['vâng phục','Đấng ban luật pháp'],['tin nhận','Đấng xưng công bình cho người tin'],['nhận phước từ','Đấng ban sự sống'],['an nghỉ trong','Đấng ban sự yên nghỉ'],['kính sợ','Đấng ban sự khôn ngoan'],['theo','Đấng chịu khổ rồi được vinh hiển'],['tỉnh thức chờ đợi','Đấng sẽ trở lại'],['nghe lời','Đấng đang phán'],['đáp lại tình yêu của','Đấng yêu thương thành tín'],['ngợi khen','Đấng đáng được thờ phượng']];
 const BADV = new Set(['được','như','đáng','cùng','nữa','mà','vậy','chẳng','không','há','hằng','vẫn','rất','thật','bởi','vì','nhờ','trước','sau','ở','tại','là']);
 function actionOf(vs, subj, bi, ref){
   let acts = [];
@@ -208,13 +227,36 @@ BD.buildLevels = function(map, ref, verses, chars){
     return { range: e.range, observe: obs, principle: pr }; });
   // VI. định hướng bài giảng
   const pts = (() => { // tối đa 4 luận điểm theo bản văn
-    let g = exegesis.map((e,i) => ({ ranges:[e.range], idx:[i] }));
+    let g = [];
+    exegesis.forEach((e,i) => { if(!g.length || (U[i].major && narrG)) g.push({ ranges:[e.range], idx:[i] }); else { g[g.length-1].ranges.push(e.range); g[g.length-1].idx.push(i); } });
+    if(g.length < 2 || !narrG) g = exegesis.map((e,i) => ({ ranges:[e.range], idx:[i] }));
+    const nv = x => x.idx.reduce((a,i)=>a+U[i].vs.length,0);
+    for(let k; g.length > 2 && (k = g.findIndex(x => nv(x) < 2)) >= 0; ){ const j = k===0 ? 1 : (k===g.length-1 ? k-1 : (nv(g[k-1]) <= nv(g[k+1]) ? k-1 : k+1)); const a = Math.min(j,k); g.splice(a, 2, { ranges: g[a].ranges.concat(g[a+1].ranges), idx: g[a].idx.concat(g[a+1].idx) }); }
     while(g.length > 4){ let k=0,best=1e9; for(let i=0;i<g.length-1;i++){ const n = g[i].idx.length+g[i+1].idx.length; if(n<best){best=n;k=i;} } g.splice(k,2,{ ranges: g[k].ranges.concat(g[k+1].ranges), idx: g[k].idx.concat(g[k+1].idx) }); }
     return g.map(x => { const i0 = x.idx[0]; const th = T[exegesis[i0].theme] || mainT; const r = x.ranges.length>1 ? `${x.ranges[0].split('-')[0]}-${x.ranges[x.ranges.length-1].split('-').pop()}` : x.ranges[0];
       const best = x.idx.map(i => i).sort((a,b) => (principles[b].principle.length>40) - (principles[a].principle.length>40))[0];
-      return { range: r.replace(/^(\d+:\d+)-(\d+):(\d+)$/, (m0,a,c2,v2) => a.split(':')[0]===c2 ? `${a}-${v2}` : m0), observe: principles[i0].observe, point: principles[best].principle, apply: th ? th.p[2].replace(/^khi\s+/,'') : '' }; });
+      return { idx: x.idx, range: r.replace(/^(\d+:\d+)-(\d+):(\d+)$/, (m0,a,c2,v2) => a.split(':')[0]===c2 ? `${a}-${v2}` : m0), observe: principles[i0].observe, point: principles[best].principle, apply: th ? th.p[2].replace(/^khi\s+/,'') : '' }; });
   })();
-  const sermon = {
+  // GỢI Ý CẤU TRÚC BÀI GIẢNG: đề tài + luận điểm mệnh lệnh “Hãy … Đấng …” theo từng nhóm câu
+  const RESP = ['tin cậy','tin','nghe','vâng phục','vâng lời','theo','đến','thờ phượng','ăn năn','cầu nguyện','nhớ','yêu','kính sợ','giữ','ngợi khen','trông cậy','tỉnh thức','đứng vững'];
+  const usedCue = new Set();
+  const hints = pts.map(pt => {
+    const vs = pt.idx.flatMap(i => U[i].vs); const t = low(vs.map(v=>v.flat).join(' '));
+    let verb = ''; const im = [...t.matchAll(/(?:hãy|let us)\s+([\p{Ll}]+(?:\s[\p{Ll}]+)?)/gu)].map(m=>m[1]);
+    for(const x of im){ const r = RESP.find(w => x===w || x.startsWith(w+' ')); if(r){ verb = r; break; } }
+    const sc = SCUES.map((c,ci) => ({ c, ci, n: (t.match(new RegExp(c[0].source,'giu'))||[]).length * (c[3]||1) })).filter(x=>x.n).sort((a,b)=>(usedCue.has(a.ci)-usedCue.has(b.ci)) || b.n-a.n);
+    const cue = sc[0] ? sc[0].c : null; if(sc[0]) usedCue.add(sc[0].ci);
+    const ti = exegesis[pt.idx[0]].theme; const hp = THP[ti] || THP[themes[0] ? themes[0].idx : 11];
+    const v = verb || (cue ? cue[1] : hp[0]);
+    const who = cue ? cue[2] : hp[1];
+    const rng = String(pt.range).replace(/^(\d+):(\d+)-(\d+)$/, (m0,c,a,b) => `${a}–${b}`).replace(/^(\d+):(\d+)$/, '$2');
+    return { verb: v, explicit: !!verb, who, range: pt.range, text: `Hãy ${v} ${who} (câu ${rng}).` };
+  });
+  hints.forEach((h,i) => { if(hints.slice(0,i).some(x => x.who===h.who)){ const ti = exegesis[pts[i].idx[0]].theme; const hp = THP[ti]; if(hp && !hints.some(x=>x.who===hp[1])){ h.who = hp[1]; if(!h.explicit) h.verb = hp[0]; h.text = `Hãy ${h.verb} ${h.who}` + h.text.slice(h.text.lastIndexOf(' (câu')); } } });
+  const divName = (all.match(/Đức Chúa Jêsus|Chúa Jêsus|Đức Giê-hô-va|Đức Chúa Trời|Jesus|the LORD|God/)||[''])[0].replace(/^Chúa Jêsus$/,'Đức Chúa Jêsus') || 'Đức Chúa Trời';
+  const vbs = uniq(hints.map(h => h.verb.replace(/ lời$/,'').replace(/^tin$/,'tin cậy'))).slice(0,2);
+  const hintTopic = `Hãy ${vbs.join(' và ')} ${divName}`.toUpperCase();
+  const sermon = { hintTopic, hints,
     topic: mainT ? mainT.name : (map.title || map.ref), passage: map.ref,
     purpose: mainT ? mainT.purpose : '', bigIdea: main.sentence,
     points: pts, applyStmt: mainT ? mainT.apply : '',
@@ -287,11 +329,12 @@ function lvPrinciples(L){
 }
 function lvSermon(L){
   const S = L.sermon;
-  return panel('s12 c-red lv', `${ph('VI. Định hướng soạn bài giảng', DRAFT)}
+  const hint = S.hints && S.hints.length ? `<div class="lvhint"><div class="k">Gợi ý cấu trúc bài giảng</div><div class="tp"><i>Đề tài:</i> ${esc(S.hintTopic)}</div><ol>${S.hints.map(h=>`<li>${esc(h.text)}</li>`).join('')}</ol></div>` : '';
+  return panel('s12 c-red lv', `${ph('VI. Định hướng soạn bài giảng', DRAFT)}${hint}
     <div class="lvser"><div><i>Đề tài</i>${esc(S.topic)}</div><div><i>Phân đoạn</i>${esc(S.passage)}</div><div class="w"><i>Mục đích</i>${esc(S.purpose)}</div></div>
     <div class="big"><i style="font-style:normal;font-family:inherit;font-size:6.4pt;color:#8a6a2a;letter-spacing:.06em">BIG IDEA · </i>${esc(S.bigIdea)}</div>
     <h4>Luận điểm chính (theo cấu trúc bản văn)</h4>
-    <div class="lvpts">${S.points.map((p,i)=>`<div><span class="n">${['I','II','III','IV'][i]}</span><span class="r">${esc(p.range)}</span><b>${esc(p.point)}</b><div class="v">Bản văn: ${esc(p.observe)}</div></div>`).join('')}</div>
+    <div class="lvpts">${S.points.map((p,i)=>`<div><span class="n">${['I','II','III','IV'][i]}</span><span class="r">${esc(p.range)}</span><b>${esc(S.hints && S.hints[i] ? S.hints[i].text.replace(/\s*\(câu [^)]*\)\.$/,'') : p.point)}</b><div style="margin-top:.4mm">${esc(p.point)}</div><div class="v">Bản văn: ${esc(p.observe)}</div></div>`).join('')}</div>
     <div class="lv2" style="margin-top:1.2mm"><div><h4>Mệnh đề áp dụng</h4>${esc(S.applyStmt)}</div><div><h4>Câu kết luận</h4>${esc(S.conclusion)}</div></div>`);
 }
 BD.levelBodies = function(m, need){
