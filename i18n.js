@@ -32,6 +32,21 @@ BD.t = k => (BD.UI[BD.lang]||BD.UI.vi)[k];
 
 /* ---- nhãn trên bản đồ (Việt → Anh), dùng khi bản đồ ở chế độ tiếng Anh ---- */
 const PAIRS = [
+ ['nền tảng và giải kinh','foundations and exegesis'],['thần học, nguyên tắc, bài giảng','theology, principles, sermon'],
+ ['I.4 Từ ngữ quan trọng: động từ, từ nối, hình ảnh','I.4 Key words: verbs, connectors, images'],['các từ khóa lặp lại xem ở trang 2','repeated keywords: see page 2'],
+ ['Động từ chính (nguyên ngữ)','Main verbs (original language)'],['Từ nối và chức năng','Connectors and function'],['Hình ảnh','Images'],
+ ['I.5 Chủ thể · hành động · kết quả','I.5 Subject · action · result'],['Kết quả / hệ quả','Result / consequence'],['Chủ thể','Subject'],['Hành động','Action'],
+ ['II.5 Tổng hợp dòng tư tưởng và đỉnh điểm','II.5 Flow of thought and climax'],['Đỉnh điểm','Climax'],
+ ['II.1 Giải kinh câu','II.1 Exegesis of verses'],['II.3 Hình ảnh, biểu tượng, tiên tri, vấn đề khó','II.3 Images, symbols, prophecy, difficulties'],
+ ['Biểu tượng / hình ảnh','Symbols / images'],['Lời tiên tri và sự ứng nghiệm','Prophecy and fulfilment'],
+ ['II.4 Ý định của tác giả và lẽ thật được bày tỏ','II.4 Author’s intent and truth revealed'],['Mục đích của sách:','Purpose of the book:'],['Đoạn này:','This passage:'],['Lẽ thật được bày tỏ:','Truth revealed:'],
+ ['III. Thần học Kinh Thánh: các chủ đề chính','III. Biblical theology: main themes'],['theo dòng lịch sử cứu chuộc','along redemptive history'],
+ ['Chủ đề','Theme'],['Trong Cựu Ước','In the Old Testament'],['Trong Tân Ước','In the New Testament'],['Phát triển trong chương trình cứu chuộc','Development in redemptive history'],['Lẽ thật tổng hợp','Synthesized truth'],
+ ['IV. Thần học hệ thống (tiếp)','IV. Systematic theology (cont.)'],['IV. Thần học hệ thống','IV. Systematic theology'],['Grudem · Berkhof: chỉ dẫn chương, không trích nguyên văn','Grudem · Berkhof: chapter pointers, not quoted'],
+ ['Tín lý','Doctrine'],['Nội dung trong phân đoạn','In this passage'],['Giải thích thần học','Theological explanation'],['Câu Kinh Thánh hỗ trợ','Supporting Scripture'],['Nguyên tắc thần học','Theological principle'],
+ ['V. Nguyên tắc','V. Principles'],['bản nháp do máy soạn · Mục sư hiệu đính','machine draft · for the pastor to refine'],['Đối tượng','Audience'],['Kết quả','Result'],['Điều kiện / đáp ứng','Condition / response'],
+ ['Nguyên tắc theo từng nhóm câu','Principle by verse group'],['Bản văn nói','The text says'],['Nguyên tắc phụ (luận điểm bài giảng)','Sub-principles (sermon points)'],
+ ['VI. Định hướng soạn bài giảng','VI. Sermon direction'],['Đề tài','Topic'],['Phân đoạn','Passage'],['Mục đích','Purpose'],['Luận điểm chính (theo cấu trúc bản văn)','Main points (following the text)'],['Mệnh đề áp dụng','Application statement'],['Câu kết luận','Concluding sentence'],['Bản văn:','Text:'],
  ['Bản đồ thể loại văn','Genre map'],['Kinh Thánh 1926','KJV'],['cấu trúc và kỹ thuật','structure and technique'],['thông điệp và cách giảng dạy','message and teaching'],
  ['Thể loại','Genre'],['rộng → hẹp','broad → narrow'],['độ chắc chắn của máy','machine confidence'],['Ý chính và bố cục','Big idea and outline'],['gợi ý tự động','automatic suggestion'],
  ['Ý chính: hãy tự viết một câu sau khi đọc bản đồ này.','Big idea: write one sentence after studying this map.'],

@@ -5,6 +5,7 @@ Chỉ một nút “Vẽ bản đồ”: mọi phân tích chạy ngay trên má
 
 - Mở trên iPhone bằng Safari → Chia sẻ → Thêm vào MH chính.
 - `cong-cu/` : `build-single.py` (gộp app thành một tệp HTML) và `tools/` (các tập lệnh tạo dữ liệu).
+- `levels.js` + `levels-data.js` : trang “Nền tảng và giải kinh” và “Thần học, nguyên tắc, bài giảng” (từ nối, chủ thể–hành động–kết quả, giải kinh từng nhóm câu, 20 chủ đề thần học Kinh Thánh, 9 tín lý hệ thống, nguyên tắc, định hướng bài giảng). Phần soạn tự động là bản nháp để Mục sư hiệu đính.
 - `vi-lex.js` : định nghĩa tiếng Việt soạn riêng cho gần 600 từ Hê-bơ-rơ / A-ram / Hy Lạp then chốt.
 
 

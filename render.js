@@ -11,7 +11,7 @@ const panel = (cls, inner) => `<section class="panel ${cls}">${inner}</section>`
 function mast(m, g, page){
   const G = BD.GENRES[g];
   const geo = `<svg class="geo" viewBox="0 0 800 120" preserveAspectRatio="none"><defs><linearGradient id="mg" x1="0" x2="1"><stop offset="0" stop-color="${G.color}"/><stop offset="1" stop-color="#1B365D"/></linearGradient></defs><rect width="800" height="120" fill="url(#mg)"/><g stroke="#C8922E" stroke-opacity=".22" fill="none">${Array.from({length:9},(_,i)=>`<circle cx="${700}" cy="${60}" r="${18+i*16}"/>`).join('')}</g></svg>`;
-  if(page!==1) return `<header class="mast mast2">${geo}<div class="in"><div><div class="kicker">Bản đồ thể loại văn · ${esc(m.ref)} · trang <span class="pgno">${page}</span></div><h1>${esc(m.title||m.ref)}: <span>${page===2?'cấu trúc và kỹ thuật':page==='+'?'tiếp theo':'thông điệp và cách giảng dạy'}</span></h1></div></div></header>`;
+  if(page!==1) return `<header class="mast mast2">${geo}<div class="in"><div><div class="kicker">Bản đồ thể loại văn · ${esc(m.ref)} · trang <span class="pgno">${page}</span></div><h1>${esc(m.title||m.ref)}: <span>${page===2?'cấu trúc và kỹ thuật':page==='+'?'tiếp theo':page===4?'nền tảng và giải kinh':page===5?'thần học, nguyên tắc, bài giảng':'thông điệp và cách giảng dạy'}</span></h1></div></div></header>`;
   return `<header class="mast">${geo}<div class="in"><div>
     <div class="kicker">Bản đồ thể loại văn · ${esc(m.ref)} · Kinh Thánh 1926</div>
     <h1>${esc(m.title || m.ref)}</h1>
@@ -433,7 +433,10 @@ BD.render = function(m){
   const p1 = `<div class="page">${mast(m,g,1)}<div class="grid">${p1body}</div>${foot(m,1)}</div>`;
   const p2 = `<div class="page">${mast(m,g,2)}<div class="grid">${body2}</div>${foot(m,2)}</div>`;
   const p3 = `<div class="page">${mast(m,g,3)}<div class="grid">${body3}</div>${foot(m,3)}</div>`;
-  return `<div class="sheet">${p1}${p2}${p3}</div>`;
+  const lv = BD.levelBodies ? BD.levelBodies(m, need) : null;
+  const p4 = lv ? `<div class="page">${mast(m,g,4)}<div class="grid">${lv[0]}</div>${foot(m,4)}</div>` : '';
+  const p5 = lv ? `<div class="page">${mast(m,g,5)}<div class="grid">${lv[1]}</div>${foot(m,5)}</div>` : '';
+  return `<div class="sheet">${p1}${p2}${p3}${p4}${p5}</div>`;
 };
 /* trang nối tiếp khi một trang quá đầy */
 BD.contPage = function(){ const m = BD._lastMap; if(m.kind==='book') return `<div class="page">${bkMast(m,'+')}<div class="grid"></div>${bkFoot(m,'+')}</div>`; return `<div class="page">${mast(m,m.genre,'+')}<div class="grid"></div>${foot(m,'+')}</div>`; };

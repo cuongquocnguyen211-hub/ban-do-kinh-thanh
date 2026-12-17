@@ -656,7 +656,8 @@ function enrich(map, ref, verses, chars){
     if(!sc.conflict){ const hits = CONFLICT.filter(w=>hasWord(t,w)); sc.conflict = hits.length ? `Dấu hiệu căng thẳng: ${hits.slice(0,4).join(', ')}` : 'Không có xung đột rõ; bản văn tiến triển theo trật tự.'; }
     if(!sc.emotion){ const e = emotions(vs).flatMap(x=>x.hits.map(h=>h.emo)); sc.emotion = e.length ? uniq(e).join(', ') : 'Trang nghiêm, điềm tĩnh'; }
     if(!sc.theology){ const ga = actionsOf(vs, DIV_RE).slice(0,3).map(a=>a.verb); sc.theology = ga.length ? `Đức Chúa Trời ${ga.join(', ')}` : (sc.characters && sc.characters.length ? `Hành động của ${sc.characters.slice(0,2).join(', ')}` : 'Xem câu then chốt của cảnh'); }
-  });
+  });  // 9. nghiên cứu theo cấp độ (giải kinh, thần học, nguyên tắc, bài giảng)
+  if(BD.buildLevels){ try { map.levels = BD.buildLevels(map, ref, verses, chars); } catch(e){ console.error('levels', e); } }
 }
 function inRange(r, range){
   const [c,v] = r.includes(':') ? r.split(':').map(Number) : [0, +r];
@@ -814,6 +815,7 @@ function analyzeBook(bi){
 BD.analyzeBook = analyzeBook;
 
 BD.analyze = analyze;
+BD._A = { actionsOf, DIV_RE, IMAGES, bibleText, refLabel, bookName, bookIndex, inRange, origOf, lexOf, keyParts };
 
 
 /* ---------- điệp khúc (refrain) và công thức mở đầu lặp lại ---------- */

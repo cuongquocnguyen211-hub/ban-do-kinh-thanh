@@ -267,3 +267,51 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;font-size:6.1pt;li
 .bkbr i{display:block;height:2.6mm;border-radius:1.3mm;background:var(--gold)}.bkbr b{text-align:right;color:var(--navy)}
 .bkbr2{margin:.9mm 0 0}.bkex{margin:0 0 .2mm 31.2mm;font-size:5.8pt}
 .bktab tr.ns td{border-top:.35mm solid var(--line)}.bktab td.sec b{color:var(--navy);font-weight:700}
+
+/* ---------- NGHIÊN CỨU THEO CẤP ĐỘ (trang 4–5) ---------- */
+.lv h4{font-size:7.2pt;color:var(--navy);font-weight:800;margin:.4mm 0 .6mm}
+.lv p{margin:0 0 .9mm}
+.lv .hint{color:var(--mute);font-style:italic}
+.lv .orig{font-family:'Noto Serif Hebrew','Lora',serif;font-size:8pt;color:var(--navy)}
+.lv3{display:grid;grid-template-columns:1.25fr 1fr;gap:3mm}
+.lv2{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
+.lvt{width:100%;border-collapse:collapse;font-size:6.6pt}
+.lvt th{background:var(--navy);color:#fff;font-weight:700;text-align:left;padding:.6mm 1mm;font-size:6.2pt;letter-spacing:.02em}
+.lvt td{border-bottom:.2mm solid var(--line);padding:.6mm 1mm;vertical-align:top}
+.lvt tr:nth-child(even) td{background:#F7F5F0}
+.lvt td.r{font-weight:800;color:var(--gold);white-space:nowrap}
+.lvt.st td:first-child,.lvt.bt td:first-child{width:17%}
+.lvt.st tr.ind td{color:var(--mute);font-size:6.2pt}
+.lvt.st tr.ind td:first-child b{color:var(--mute)}
+.lvt .v{font-weight:600;font-size:5.9pt;color:var(--mute)}
+.lvchips{display:flex;flex-wrap:wrap;gap:.7mm}
+.lvchips .chip{font-weight:500}.lvchips .chip b{color:var(--red)}.lvchips .chip i{color:var(--mute);font-style:normal}
+.lvimg{margin:.3mm 0}.lvimg b{color:var(--plum)}
+.lvx2{display:grid;grid-template-columns:1fr 1.15fr;gap:3mm}
+.lvx2 .txt{font-family:'Lora',serif;font-size:7pt;line-height:1.38;background:var(--teal-t);border-radius:1.2mm;padding:1.2mm 1.8mm}
+.lvx2 .txt sup{font-family:'Be Vietnam Pro',sans-serif;font-weight:800;color:var(--teal);font-size:5.4pt;margin-right:.4mm}
+.lvw{font-size:6.6pt;margin:.4mm 0}.lvw i{color:var(--mute)}
+.lvxr{font-size:6.3pt;border-left:.6mm solid var(--teal);padding-left:1.4mm;margin:.8mm 0;color:#333}
+.lvxr b{color:var(--teal)}
+.lvq{font-weight:700;color:var(--red);font-size:6.7pt;margin-top:.6mm}
+.lvh{background:var(--plum-t);border-radius:1.2mm;padding:1mm 1.6mm;margin-bottom:1mm}.lvh b{color:var(--plum)}.lvh div{font-size:6.5pt;margin-top:.3mm}
+.lvkey{font-family:'Lora',serif;font-style:italic;font-size:7.6pt;color:var(--navy);background:var(--gold-t);border-radius:1.2mm;padding:1.2mm 1.8mm;margin:.4mm 0 1mm}
+.lvflow{display:flex;flex-wrap:wrap;align-items:stretch;gap:1mm}
+.lvflow>div{flex:1 1 0;min-width:22mm;background:var(--green-t);border-radius:1.4mm;padding:1mm 1.4mm;font-size:6.6pt;position:relative}
+.lvflow>div .r{display:block;font-weight:800;color:var(--green);font-size:6.2pt}
+.lvflow>div.top{background:var(--green);color:#fff}.lvflow>div.top .r{color:#fff}
+.lvflow>div em{display:block;font-style:normal;font-weight:800;color:var(--gold);font-size:6pt;text-transform:uppercase;letter-spacing:.06em;margin-top:.4mm}
+.lvflow .ar{align-self:center;color:var(--green);font-weight:900;font-size:10pt}
+.lvform{display:flex;align-items:stretch;gap:1mm;margin-bottom:1.4mm}
+.lvform>div{flex:1;border-radius:1.4mm;padding:1mm 1.6mm;font-size:6.8pt;font-weight:600;color:#fff}
+.lvform>div i{display:block;font-style:normal;font-size:5.6pt;text-transform:uppercase;letter-spacing:.08em;opacity:.85;font-weight:800}
+.lvform .f1{background:var(--navy)}.lvform .f2{background:var(--teal)}.lvform .f3{background:var(--red)}.lvform .f4{background:var(--gold)}
+.lvform>span{align-self:center;font-weight:900;color:var(--navy);font-size:10pt}
+.lvsub{padding-left:4mm;display:flex;flex-direction:column;gap:.8mm}
+.lvser{display:grid;grid-template-columns:1fr 1fr 2fr;gap:1.4mm;margin-bottom:1.4mm}
+.lvser>div{background:var(--red-t);border-radius:1.2mm;padding:1mm 1.6mm;font-size:6.8pt}
+.lvser i{display:block;font-style:normal;font-weight:800;color:var(--red);font-size:5.8pt;text-transform:uppercase;letter-spacing:.06em}
+.lvpts{display:grid;grid-template-columns:repeat(2,1fr);gap:1.2mm}
+.lvpts>div{border:.3mm solid var(--line);border-left:1mm solid var(--red);border-radius:1.2mm;padding:1mm 1.6mm;font-size:6.7pt;background:#fff}
+.lvpts .n{font-weight:900;color:var(--red);margin-right:1.2mm}.lvpts .r{font-weight:800;color:var(--gold);margin-right:1mm}
+.lvpts .v{display:block;margin-top:.4mm;font-size:6pt;color:var(--mute);font-weight:600}
