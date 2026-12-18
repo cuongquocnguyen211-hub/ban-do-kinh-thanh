@@ -332,3 +332,6 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;font-size:6.1pt;li
 .smpts{display:flex;flex-direction:column;gap:1mm}.smpts .h{font-size:8.6pt}.smpts .h .n{font-weight:900;color:var(--red)}.smpts b.al{color:var(--navy)}
 .smpts .h .r,.smpts .d .r{font-weight:700;color:var(--gold);font-size:6.6pt}.smpts .d{font-size:6.8pt;padding-left:5mm;color:#333}.smpts .rl{font-weight:800;color:var(--teal)}
 .smsum{margin-top:1.4mm;background:var(--red-t);border-radius:1.2mm;padding:1mm 1.8mm;font-size:7.6pt}.smsum i{font-style:normal;font-weight:800;color:var(--red);font-size:6pt;text-transform:uppercase;letter-spacing:.08em;margin-right:1mm}.smsum .hint{font-size:6pt}
+.smtopic .q{font-size:7.6pt;font-weight:600;font-family:'Lora',serif;font-style:italic;color:var(--ink)}
+.smpts>div{padding:.6mm 1.2mm;border-radius:1.2mm}.smpts>div.top{background:var(--gold-t);border-left:1mm solid var(--gold)}
+.smpts .lk{font-size:6.8pt;padding-left:5mm;color:#333}.smpts .lk .tg{font-weight:800;color:var(--red)}

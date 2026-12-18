@@ -149,7 +149,7 @@ BD.sermonOutline = function(map, verses, X){
     if(mode==='episodes'){ const sc = (map.scenes||[]).filter(x => vs.some(v => BD.vref(v)===String(x.range).split('-')[0] || (x.range && x.range.startsWith(BD.vref(v)+'-')))); const peak = sc.sort((a,b)=>(b.tension||0)-(a.tension||0))[0]; role = `Phân cảnh ${gi+1}` + (peak ? ` · đỉnh điểm ở câu ${peak.range}` : ''); }
     if(mode==='stanza') role = `Khổ ${gi+1}`;
     if(mode==='clauses') role = `Đơn vị tư tưởng ${gi+1}`;
-    return { range, vs, cands, c0, quote, qref: kv.ref || BD.vref(kv), role, subject: s.subject || '', action: s.action || '' };
+    return { range, vs, text: t, cands, c0, quote, qref: kv.ref || BD.vref(kv), role, subject: s.subject || '', action: s.action || '' };
   });
   // 3. điệp âm
   const al = pts.length >= 2 ? alliterate(pts) : null;
@@ -182,7 +182,41 @@ BD.sermonOutline = function(map, verses, X){
     diagram = { kind:'clauses', items: clauseDiagram(verses).slice(0,28) };
   }
   const METHOD = { drama:'Văn tường thuật: dàn ý đi theo diễn tiến kịch tính của câu chuyện (bối cảnh, xung đột, cao trào, giải quyết, kết thúc). Bar-Efrat, ch.3; Chisholm.', episodes:'Văn tường thuật nhiều phân cảnh: mỗi phân cảnh là một luận điểm, giữ đúng thứ tự người kể sắp xếp. Bar-Efrat, ch.3–4.', stanza:'Thi ca: dàn ý đi theo khổ thơ và kiểu song đối; luận điểm lấy từ hình ảnh chủ đạo của mỗi khổ. Futato.', clauses:'Văn lập luận: dàn ý đi theo sơ đồ câu; mệnh đề chính làm luận điểm, mệnh đề phụ (lý do, mục đích, phương cách) làm phần giải thích.' };
-  return { mode, method: METHOD[mode], topic, letter: al && al.cover >= 2 ? al.L : '', full, points: pts.map(p => ({ range:p.range, head:p.head, allit:p.allit, role:p.role, quote:p.quote, qref:p.qref, subject:p.subject, action:p.action })), diagram };
+  // CAO TRÀO = ĐỀ TÀI: các điểm còn lại bổ nghĩa cho ý cao trào
+  const firstRef = r => String(r||'').split('-')[0];
+  const inPt = (p, r) => p.vs.some(v => BD.vref(v) === r) || (p.qref === r);
+  let ci = -1;
+  const cre = allC ? wre(C[allC.i][1]) : null; const hitsOf = t => cre ? (low(t).match(cre)||[]).length : 0;
+  if(narr && X.climax) ci = pts.findIndex(p => inPt(p, firstRef(X.climax.range)));
+  else if(cre){ let b = -1; pts.forEach((p,i) => { const h = hitsOf(p.text); if(h > b){ b = h; ci = i; } }); if(b <= 0) ci = -1; }
+  if(ci < 0 && keyVerse) ci = pts.findIndex(p => inPt(p, keyVerse.ref));
+  if(ci < 0 && X.climax) ci = pts.findIndex(p => inPt(p, firstRef(X.climax.range)));
+  if(ci < 0) ci = Math.floor((pts.length-1)/2);
+  const cp = pts[ci];
+  if(!narr && allC && cp.c0 && cp.c0.k !== allC.k && cp.cands.some(c => c.k === allC.k)){
+    const others = new Set(pts.filter(q => q !== cp).map(q => q.head)); const L = al ? al.L : '';
+    const vv = allC.v; const pick = Object.keys(vv).find(k => BASE(k) === L && !others.has(vv[k])) || Object.keys(vv).find(k => !others.has(vv[k]));
+    if(pick){ cp.head = vv[pick]; cp.allit = BASE(pick) === L; }
+  }
+  const climaxWhy = X.climax ? X.climax.why : 'câu được Kinh Thánh tham chiếu nhiều nhất';
+  const LINK = (i) => {
+    if(i === ci) return { tag:'Cao trào · đề tài', text:`Đỉnh điểm của bản văn (${climaxWhy}). Mọi điểm khác xoay quanh lời này.` };
+    if(i < ci) return i === 0 && ci > 1
+      ? { tag:'Bối cảnh cho đề tài', text:`Đặt nền cho cao trào: cho người nghe biết hoàn cảnh để hiểu vì sao “${(cp.head[0].toLowerCase()+cp.head.slice(1))}” là điều then chốt.` }
+      : { tag:'Dẫn lên đề tài', text:`Tạo căng thẳng dẫn thẳng tới cao trào ở câu ${cp.range}.` };
+    return i === pts.length-1 && pts.length - ci > 2
+      ? { tag:'Áp dụng của đề tài', text:`Hệ quả sau cùng của cao trào: “${(cp.head[0].toLowerCase()+cp.head.slice(1))}” được sống ra thế nào.` }
+      : { tag:'Đáp ứng với đề tài', text:`Phản ứng trực tiếp trước cao trào ở câu ${cp.range}.` };
+  };
+  pts.forEach((p,i) => { const L = LINK(i); p.link = L.tag; p.linkText = L.text; p.climax = i === ci; });
+  const inb = X.inbound || (() => 0);
+  const cvScore = v => (/(^|\s)(hãy|chớ|đừng)\s/i.test(v.flat) && narr ? 1000 : 0) + (narr ? 0 : hitsOf(v.flat) * 100) + inb(v);
+  const pool = narr && X.climax ? cp.vs.filter(v => BD._A.inRange(BD.vref(v), X.climax.range)) : cp.vs;
+  const cv = (pool.length ? pool : cp.vs).slice().sort((a,b) => cvScore(b) - cvScore(a))[0];
+  const cvIn = cv && cp.vs.includes(cv);
+  const tq = cvIn ? (/(^|\s)(hãy|chớ|đừng)\s/i.test(cv.flat) ? shortClause(cv.flat, /hãy|chớ|đừng/i) : cv.flat.split(/\s+/).slice(0,24).join(' ') + (cv.flat.split(/\s+/).length > 24 ? '…' : '')) : cp.quote;
+  topic = { head: cp.head, quote: tq.replace(/[;,:]$/,''), qref: cvIn ? BD.vref(cv) : cp.qref, range: cp.range };
+  return { mode, method: METHOD[mode], topic, letter: al && al.cover >= 2 ? al.L : '', full, points: pts.map(p => ({ range:p.range, head:p.head, allit:p.allit, role:p.role, quote:p.quote, qref:p.qref, subject:p.subject, action:p.action, link:p.link, linkText:p.linkText, climax:p.climax })), diagram };
 };
 
 /* ---------------- vẽ ---------------- */
@@ -203,9 +237,10 @@ BD.sermonPanel = function(S, ph, panel){
   const allitNote = S.letter ? (S.full ? `Điệp âm “${S.letter}” cho cả ${S.points.length} điểm` : `Điệp âm “${S.letter}” ở các điểm phù hợp; điểm còn lại giữ chữ của bản văn để không gượng ép`) : 'Không tìm được điệp âm tự nhiên: giữ chữ của bản văn';
   return panel('s12 c-red lv', `${ph('Gợi ý cấu trúc bài giảng', 'đi theo bản văn và thể loại')}
     <p class="hint" style="margin-bottom:1mm">${esc(S.method)}</p>${dia}
-    <div class="smtopic"><i>Đề tài</i>${esc(S.topic)}</div>
-    <div class="smpts">${S.points.map((p,i)=>`<div><div class="h"><span class="n">${ROM[i]}.</span> <b class="${p.allit?'al':''}">${esc(p.head)}</b> <span class="r">(${esc(p.range)})</span></div>
+    <div class="smtopic"><i>Đề tài = ý cao trào (câu ${esc(S.topic.range)})</i>${esc(S.topic.head.toUpperCase())}<div class="q">“${esc(S.topic.quote)}” <span class="r">${esc(S.topic.qref)}</span></div></div>
+    <div class="smpts">${S.points.map((p,i)=>`<div class="${p.climax?'top':''}"><div class="h"><span class="n">${ROM[i]}.</span> <b class="${p.allit?'al':''}">${esc(p.head)}</b> <span class="r">(${esc(p.range)})</span></div>
+      <div class="lk"><span class="tg">${p.climax?'★ ':'↳ '}${esc(p.link||'')}</span> ${esc(p.linkText||'')}</div>
       <div class="d">${p.role?`<span class="rl">${esc(p.role)}</span> `:''}Bản văn: “${esc(p.quote)}” <span class="r">${esc(p.qref)}</span></div></div>`).join('')}</div>
-    <div class="smsum"><i>Tóm lược</i> ${S.points.map(p=>`<b>${esc(p.head)}</b>`).join(' · ')} <span class="hint">(${esc(allitNote)})</span></div>`);
+    <div class="smsum"><i>Tóm lược</i> <b>${esc(S.topic.head.toUpperCase())}</b>: ${S.points.map(p=>p.climax?`<b><u>${esc(p.head)}</u></b>`:`<b>${esc(p.head)}</b>`).join(' · ')} <span class="hint">(${esc(allitNote)})</span></div>`);
 };
 })();

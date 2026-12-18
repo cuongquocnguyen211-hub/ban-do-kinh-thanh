@@ -237,7 +237,7 @@ BD.buildLevels = function(map, ref, verses, chars){
       const best = x.idx.map(i => i).sort((a,b) => (principles[b].principle.length>40) - (principles[a].principle.length>40))[0];
       return { idx: x.idx, range: r.replace(/^(\d+:\d+)-(\d+):(\d+)$/, (m0,a,c2,v2) => a.split(':')[0]===c2 ? `${a}-${v2}` : m0), observe: principles[i0].observe, point: principles[best].principle, apply: th ? th.p[2].replace(/^khi\s+/,'') : '' }; });
   })();
-  const outline = BD.sermonOutline ? (()=>{ try { return BD.sermonOutline(map, verses, { U, sar, mainT, keyVerse, narrG, climax }); } catch(e){ console.error('sermon', e); return null; } })() : null;
+  const outline = BD.sermonOutline ? (()=>{ try { return BD.sermonOutline(map, verses, { U, sar, mainT, keyVerse, narrG, climax, inbound: v => inboundVotes(bi, v, ref) }); } catch(e){ console.error('sermon', e); return null; } })() : null;
   const sermon = { outline,
     topic: mainT ? mainT.name : (map.title || map.ref), passage: map.ref,
     purpose: mainT ? mainT.purpose : '', bigIdea: main.sentence,
