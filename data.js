@@ -232,3 +232,53 @@ BD.SYMBOLS = [
  ['ba-by-lôn','Thế lực thế gian kiêu ngạo chống Chúa'],['giê-ru-sa-lem mới','Dân Chúa được hoàn thiện, nơi Chúa ở với dân'],['đấng thượng cổ','Đức Chúa Trời đời đời (Đa 7:9)'],['con người','Đấng nhận vương quốc (Đa 7:13; Mat 26:64)'],
  ['mây','Sự hiện diện vinh hiển của Đức Chúa Trời'],['gươm','Lời phán xét (Khải 1:16)'],['lửa','Sự thánh khiết, phán xét, thanh tẩy'],['máu','Sự sống bị hy sinh, sự chuộc tội']
 ];
+
+/* Nền tảng học thuật: mỗi phần của bản đồ dựa trên chương nào của tài liệu trong dự án (chỉ trích tên chương, không chép nội dung). */
+BD.BASIS = {
+  narrative: [
+    ['Chia cảnh theo 7 dấu hiệu', 'Bar-Efrat, Narrative Art in the Bible, ch.3 (cảnh được xác định bởi nhân vật tham gia) và ch.4 (thời gian, nơi chốn; đoạn tóm lược nối các cảnh)'],
+    ['Dấu hiệu ngôn ngữ chuyển cảnh', 'Chisholm ch.1 “What Is Narrative Literature?”, mục Dramatic Structure: đổi bối cảnh thời gian/nơi chốn, tín hiệu chuyển tiếp như וַיְהִי (“xảy ra”), mệnh đề tách rời (liên từ + chủ ngữ + động từ), khung bao'],
+    ['Đường cong diễn tiến, cao trào', 'Bar-Efrat ch.3 (cốt truyện lên cao trào rồi xuống); sơ đồ “Cấu trúc thể loại văn chương” của dự án'],
+    ['Nhân vật, đối thoại, người kể', 'Bar-Efrat ch.1–2; Alter, The Art of Biblical Narrative (tóm tắt) ch.4; Powell, “Narrative Criticism”'],
+    ['Bối cảnh, nhân vật, cốt truyện; cấu trúc kịch; khoảng trống; quan điểm người kể; liên văn bản', 'Chisholm, Interpreting the Historical Books, ch.1 “What Is Narrative Literature?” và ch.4 “A Proposed Exegetical-Literary Method”'],
+    ['Từ khóa lặp lại', 'Bar-Efrat ch.5 (phong cách, Leitwort)'],
+    ['Từ bản văn đến bài giảng', 'Chisholm ch.5 “Proclaiming Narrative Texts”; Moloney, “Writing a Narrative Commentary on the Gospel of Mark”']
+  ],
+  discourse: [
+    ['Khung truyện của bài giảng', 'Powell, “Narrative Criticism”; Moloney, Mark as Story'],
+    ['Cảnh và người nghe', 'Bar-Efrat ch.3 (cảnh xác định bởi nhân vật tham gia)']
+  ],
+  poetry: [
+    ['Song song (tương ứng ngữ pháp và ý nghĩa)', 'Futato, Interpreting the Psalms, ch.1 “Appreciating the Poetry: Penetrating the Parallelism”'],
+    ['Hình ảnh và ẩn dụ', 'Futato ch.1 “Seeing the Pictures”'],
+    ['Cấu trúc: tuyến tính, song song, đối xứng', 'Futato ch.1 “Following the Patterns”'],
+    ['Loại thơ (ngợi khen, than thở, cảm tạ…)', 'Futato ch.4 “Interpreting the Categories”'],
+    ['Vị trí trong cả sách, chủ đề lớn', 'Futato ch.2 “Viewing the Whole”'],
+    ['Từ bản văn đến bài giảng', 'Futato ch.5 “Proclaiming the Psalms”, ch.6 “Practicing the Principles”']
+  ],
+  prophecy: [
+    ['Thể lời sấm: lời phán xét, kiện tụng giao ước, xét xử, tranh luận, khốn thay, kêu gọi ăn năn, lời về các nước', 'Smith, Interpreting the Prophetic Books, ch.1 “Analyzing Prophecies: Genres of Prophecy”'],
+    ['Thơ trong lời tiên tri', 'Smith ch.1 “The Poetry of Prophecy”'],
+    ['Bối cảnh lịch sử của nhà tiên tri', 'Smith ch.3 “Know the Historical Setting”'],
+    ['Nguyên tắc và áp dụng', 'Smith ch.5 “Determining the Principle”, “Reflecting on the Application”; ch.6 “From Text to Application”']
+  ],
+  wisdom: [
+    ['Thế giới quan khôn ngoan, hai con đường', 'Curtis, Interpreting the Wisdom Books, ch.1 “Wisdom’s Perspective and Worldview”'],
+    ['Đọc từng sách khôn ngoan', 'Curtis ch.4 “Guidelines for Interpreting Individual Wisdom Books”'],
+    ['Từ bản văn đến bài giảng', 'Curtis ch.5 “Proclaiming the Wisdom Books”, ch.6 “From Text to Sermon”']
+  ],
+  apocalyptic: [
+    ['Đặc điểm văn khải thị (khải tượng, người giải thích, hai cõi)', 'Taylor, Interpreting Apocalyptic Literature, ch.2 “Characteristic Features of Apocalyptic Literature”'],
+    ['Biểu tượng và ngôn ngữ hình tượng', 'Taylor ch.3 “Comprehending Figurative Language”; Pate, Interpreting Revelation, “Figures of Speech in Revelation”'],
+    ['Nguyên tắc và cạm bẫy khi giải nghĩa', 'Taylor ch.4 “Guidelines for Interpretation”, “Pitfalls of Interpretation”'],
+    ['Bối cảnh lịch sử, phân tích thần học, truyền đạt', 'Pate ch. “Interpreting Biblical Apocalyptic Literature” (Historical Background, Theological Analysis) và “Communicating a Passage in Revelation”']
+  ],
+  epistle: [
+    ['Mạch lập luận theo từ nối; mệnh đề chính và phụ', 'Phân tích ngữ pháp (sentence diagram) trên bản văn; dự án chưa có sách chuyên về thư tín, nên phần này chỉ dựa vào cấu trúc câu của chính bản văn'],
+    ['Ngữ pháp nguyên ngữ', 'Biblical Hebrew Syntax (tài liệu dự án) cho Cựu Ước; từ điển Abbott-Smith (STEP Bible) cho Tân Ước']
+  ],
+  law: [
+    ['Luật tuyệt đối và luật tình huống', 'Phân loại hình thức trên chính bản văn (“chớ/phải” và “nếu…”); dự án chưa có sách chuyên về luật pháp'],
+    ['Bối cảnh văn hóa', 'IVP Bible Background Commentary: Old Testament (tài liệu dự án, chỉ trích dẫn tên)']
+  ]
+};

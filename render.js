@@ -65,13 +65,14 @@ function plotPanel(m){
     <path d="${d} L${pts[n-1][0]},${bot} L${pts[0][0]},${bot} Z" fill="url(#tg)"/>
     <path d="${d}" fill="none" stroke="#9B2F2F" stroke-width="3"/>
     ${pts.map(([px,py],i)=>`<circle cx="${px}" cy="${py}" r="${i===ci?11:7}" fill="${i===ci?'#C8922E':'#fff'}" stroke="#1B365D" stroke-width="2.5"/><text x="${px}" y="${py+4}" font-size="${i===ci?12:10}" font-weight="900" text-anchor="middle" fill="#1B365D">${i+1}</text>`).join('')}
-    ${pts.map(([px],i)=>`<text x="${px}" y="${bot+18}" font-size="${n>6?10.5:12}" font-weight="800" text-anchor="${n>6&&i===0?'start':n>6&&i===n-1?'end':'middle'}" fill="${i===ci?'#9B2F2F':'#1B365D'}">${(n<=6||i===0||i===ci||i===n-1)?esc((plot[i]&&plot[i].stage)||''):''}</text><text x="${px}" y="${bot+33}" font-size="11" font-weight="700" text-anchor="middle" fill="#C8922E">${esc(S[i].range)}</text>`).join('')}
+    ${pts.map(([px],i)=>`<text x="${px}" y="${bot+18}" font-size="${n>6?10.5:12}" font-weight="800" text-anchor="${n>6&&i===0?'start':n>6&&i===n-1?'end':'middle'}" fill="${i===ci?'#9B2F2F':'#1B365D'}">${(n<=6||i===0||i===ci||i===n-1)?esc((S[i].level&&m.sceneMethod)?S[i].level:((plot[i]&&plot[i].stage)||'')):''}</text><text x="${px}" y="${bot+33}" font-size="11" font-weight="700" text-anchor="middle" fill="#C8922E">${esc(S[i].range)}</text>`).join('')}
     <text x="${padX-24}" y="${top-8}" font-size="11" fill="#5E6675" font-weight="700">${m.plotMode==='pattern'?'nhịp tiến triển ↑':'căng thẳng ↑'}</text>
     ${(m.emotionArc||[]).map(e=>{ const i = S.findIndex(s=>s.n===e.scene); if(i<0) return ''; return `<text x="${x(i)}" y="${y(S[i].tension)-16}" font-size="11" text-anchor="middle" fill="#5A3F7C" font-weight="800">${esc(e.emotion)}</text>`; }).join('')}
   </svg>`;
   const cols = n<=7 ? n : Math.ceil(n/2);
-  const cards = `<div class="scn" style="grid-template-columns:repeat(${cols},1fr);margin-top:1.4mm">${S.map((s,i)=>`<div class="card ${i===ci?'top':''}"><div class="h"><span class="n">${s.n||i+1}</span><span class="vv">${esc(s.range)}</span></div><div class="t">${esc(s.title)}</div>${esc(s.event||'')}${has(s.characters)?`<div class="meta">👤 ${esc(s.characters.join(', '))}</div>`:''}${s.place?`<div class="meta">📍 ${esc(s.place)}</div>`:''}${s.emotion?`<div class="emo">${esc(s.emotion)}</div>`:''}</div>`).join('')}</div>`;
-  return panel('s12 c-red', `${ph(m.plotMode==='pattern'?'Đường tiến triển (không có xung đột)':'Đường cốt truyện và hành trình cảm xúc', `${n} ${m.plotMode==='pattern'?'đơn vị':'cảnh'} theo thứ tự bản văn`)}${auto(m)}${svg}${cards}`);
+  const cards = `<div class="scn" style="grid-template-columns:repeat(${cols},1fr);margin-top:1.4mm">${S.map((s,i)=>`<div class="card ${i===ci?'top':''}"><div class="h"><span class="n">${s.n||i+1}</span><span class="vv">${esc(s.range)}</span></div><div class="t">${esc(s.title)}</div>${m.sceneMethod?`<div class="fn">${esc(s.func||'')}${s.level?` · ${esc(s.level)}`:''}</div>`:esc(s.event||'')}${has(s.characters)?`<div class="meta">👤 ${esc(s.characters.join(', '))}</div>`:''}${s.place?`<div class="meta">📍 ${esc(s.place)}</div>`:''}${s.emotion?`<div class="emo">${esc(s.emotion)}</div>`:''}</div>`).join('')}</div>`;
+  const s7note = m.sceneMethod ? `<p class="note" style="margin-top:.8mm">${m.climaxWhy?`<b>Cao trào (cảnh ${ci+1}):</b> ${esc(m.climaxWhy)}. `:''}${esc((m.sceneNotes||[]).slice(0,2).join(' '))}</p>` : '';
+  return panel('s12 c-red', `${ph(m.sceneMethod?'Dramatic Art: cảnh và đường cong diễn tiến':(m.plotMode==='pattern'?'Đường tiến triển (không có xung đột)':'Đường cốt truyện và hành trình cảm xúc'), m.sceneMethod?`${n} cảnh · chia theo 7 dấu hiệu, rồi mới vẽ đường cong`:`${n} ${m.plotMode==='pattern'?'đơn vị':'cảnh'} theo thứ tự bản văn`)}${auto(m)}${svg}${cards}${s7note}`);
 }
 
 /* ---------- THI CA: đọc theo dòng thơ ---------- */
@@ -169,6 +170,7 @@ function keywordPanel(m){
 }
 function sceneTable(m){
   const S = m.scenes||[]; if(!S.length) return '';
+  if(m.sceneMethod && BD.sevenPanel) return BD.sevenPanel(m, panel, ph) + (BD.reactPanel ? BD.reactPanel(m, panel, ph) : '') + (BD.dramaMethodPanel ? BD.dramaMethodPanel(m, panel, ph) : '');
   const ci = m.climaxIndex;
   return panel('s12 c-navy', `${ph('Phân cảnh kịch tính', 'sự kiện · xung đột · không khí · ý nghĩa')}
     <table class="sc"><tr><th>#</th><th>Câu</th><th>Sự kiện chính (theo bản văn)</th><th>Xung đột · căng thẳng</th><th>Không khí</th><th>Ý nghĩa thần học</th></tr>
@@ -204,6 +206,7 @@ function methodPanel(m){
   return panel('s12 c-teal', `${ph('Phương pháp đọc '+BD.GENRES[m.genre].vi, (M.sources||[])[0]||'')}
     <div class="rh">${M.steps.map((s,i)=>`<div class="${i===M.steps.length-1?'me':''}"><b>${i+1}</b>${esc(s)}</div>`).join('')}</div>
     <div class="two" style="margin-top:1.6mm"><div class="do"><h4>✓ Nên</h4>${(m.dos||M.dos).map(d=>`<div>✓ ${esc(d)}</div>`).join('')}</div><div class="dont"><h4>✕ Tránh</h4>${(m.donts||M.donts).map(d=>`<div>✕ ${esc(d)}</div>`).join('')}</div></div>
+    ${(BD.BASIS && BD.BASIS[m.genre]) ? `<div style="margin-top:1.6mm"><b style="color:var(--navy);font-size:7.2pt">Nền tảng học thuật cho từng phần của bản đồ</b><table class="sev rc" style="margin-top:.6mm">${BD.BASIS[m.genre].map(r=>`<tr><td class="lb" style="width:48mm">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div>` : ''}
     <div style="margin-top:1.6mm"><b style="color:var(--navy);font-size:7.2pt">Câu hỏi học Kinh Thánh</b><div class="qs" style="margin-top:.6mm">${qs.map(q=>`<div>${esc(q)}</div>`).join('')}</div></div>${sermon}`);
 }
 function foot(m, p){

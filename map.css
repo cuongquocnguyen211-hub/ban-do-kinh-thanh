@@ -336,3 +336,18 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;font-size:6.1pt;li
 .smpts>div{padding:.6mm 1.2mm;border-radius:1.2mm}.smpts>div.top{background:var(--gold-t);border-left:1mm solid var(--gold)}
 .smpts .lk{font-size:6.8pt;padding-left:5mm;color:#333}.smpts .lk .tg{font-weight:800;color:var(--red)}
 .lvpts>div.top{background:var(--gold-t);border-left-color:var(--gold)}
+/* v17 · Dramatic Art 7 dấu hiệu */
+.scn .card .fn{font-size:6pt;font-weight:800;color:var(--red);margin-top:.5mm}
+table.sev{width:100%;border-collapse:collapse;font-size:6.1pt;line-height:1.25;table-layout:fixed}
+table.sev th{background:var(--navy);color:#fff;font-weight:800;padding:.7mm .8mm;text-align:left;vertical-align:top}
+table.sev th span{font-weight:600;color:#F3D9A4}
+table.sev th.pk{background:var(--red)}
+table.sev td{border-bottom:.2mm solid #E3E6EC;padding:.7mm .8mm;vertical-align:top}
+table.sev td.lb{font-weight:800;color:var(--navy);width:17mm}
+table.sev td.pk{background:var(--gold-t)}
+table.sev.rc td.vs{width:22mm;color:var(--gold);font-weight:700}
+table.sev.rc th:first-child{width:30mm}
+.sevb{font-size:5.9pt;color:var(--mute);margin-top:.8mm;line-height:1.3}
+.sevb b{color:var(--navy)}
+ol.dm{margin:0;padding-left:4.2mm;font-size:6.6pt;line-height:1.38}
+ol.dm li{margin-bottom:.3mm}

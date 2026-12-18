@@ -32,6 +32,14 @@ BD.t = k => (BD.UI[BD.lang]||BD.UI.vi)[k];
 
 /* ---- nhãn trên bản đồ (Việt → Anh), dùng khi bản đồ ở chế độ tiếng Anh ---- */
 const PAIRS = [
+ ['Dramatic Art: cảnh và đường cong diễn tiến','Dramatic Art: scenes and plotline'],['chia theo 7 dấu hiệu, rồi mới vẽ đường cong','divided by the 7 markers, then the curve is drawn'],
+ ['Nền tảng học thuật cho từng phần của bản đồ','Scholarly basis for each part of the map'],
+ ['lời nói còn tiếp diễn','speech continues'],['lời đáp nối tiếp','reply continues the dialogue'],['trạng ngữ chuyển cảnh','scene-shift adverbial'],['động từ cảm nhận mở phản ứng mới','verb of perception opens a new response'],['liên từ nối tiếp','continuative conjunction'],['từ nối chuyển tiếp','transitional connector'],['hành động trước đã xong','previous action completed'],['trợ từ nối tiếp (bèn / liền)','consecutive particle'],
+ ['người tham gia','participants'],['chủ thể đổi','subject changes'],['nơi chốn','place'],['thời gian','time'],['lời nói mới bắt đầu','speech begins'],['từ đối thoại sang hành động','from dialogue to action'],['sự kiện mới','new event'],['di chuyển','movement'],['xuất hiện','enters'],
+ ['tiếp nối bối cảnh trước','continues the previous setting'],['diễn tiến của hành động','the action develops'],['Không có đối thoại được ghi lại','No recorded dialogue'],['(ngầm hiểu)','(implied)'],
+ ['Khởi phát câu chuyện (mở đầu, nêu vấn đề)','Opens the story (exposition, the question raised)'],['Phát triển xung đột','Develops the conflict'],['Đẩy xung đột lên cao','Raises the conflict'],['Kết thúc và chuyển tiếp','Closes and transitions'],['Một cảnh duy nhất','Single scene'],
+ ['Khởi đầu','Opening'],['Cao hơn','Higher'],['Đỉnh điểm','Peak'],['Hạ xuống','Falling'],
+ ['Cao trào (cảnh','Climax (scene'],['mục tiêu nêu ở cảnh mở đầu','the goal stated in the opening scene'],['được thực hiện ngay trong lời kể của cảnh này','is carried out in the narration of this scene'],['Đức Chúa Trời phán hoặc can thiệp; căng thẳng đổi chiều tại đây','God speaks or intervenes; the tension turns here'],
  ['nền tảng và giải kinh','foundations and exegesis'],['thần học, nguyên tắc, bài giảng','theology, principles, sermon'],
  ['I.4 Từ ngữ quan trọng: động từ, từ nối, hình ảnh','I.4 Key words: verbs, connectors, images'],['các từ khóa lặp lại xem ở trang 2','repeated keywords: see page 2'],
  ['Động từ chính (nguyên ngữ)','Main verbs (original language)'],['Từ nối và chức năng','Connectors and function'],['Hình ảnh','Images'],

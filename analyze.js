@@ -349,7 +349,7 @@ function analyze(refStr, text, forcedGenre){
   };
   const chars = characters(verses);
   const sameStop = new Set();
-  if(['narrative','discourse'].includes(genre)) Object.assign(map, analyzeNarrative(verses, chars));
+  if(['narrative','discourse'].includes(genre)) Object.assign(map, analyzeNarrative(verses, chars, ref));
   if(genre==='poetry') Object.assign(map, analyzePoetry(verses, ref));
   if(genre==='prophecy') Object.assign(map, analyzeProphecy(verses));
   if(genre==='wisdom') Object.assign(map, analyzeWisdom(verses));
@@ -840,8 +840,9 @@ function findRepeats(verses){
   return res;
 }
 const ORD_VI = /ngày thứ (\S+?)[.,;:]?(?:\s|$)/i, ORD_EN = /\b(first|second|third|fourth|fifth|sixth|seventh) day/i;
-const CONFLICT = ['sợ','kinh hãi','giận','chết','giết','khóc','chống','ghét','đánh','kêu la','phạm tội','tội lỗi','cám dỗ','rủa sả','trốn','lừa','ganh','đuổi','bắt','fear','afraid','angry','wrath','kill','slew','dead','die','wept','sin','tempt','curse','fled','hid'];
-function analyzeNarrative(verses, chars){
+const CONFLICT = ['bối rối','mưu','troubled','sợ','kinh hãi','giận','chết','giết','khóc','chống','ghét','đánh','kêu la','phạm tội','tội lỗi','cám dỗ','rủa sả','trốn','lừa','ganh','đuổi','bắt','fear','afraid','angry','wrath','kill','slew','dead','die','wept','sin','tempt','curse','fled','hid'];
+const cap1 = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+function analyzeNarrative(verses, chars, ref){
   const rep = findRepeats(verses);
   let segs = segmentScenes(verses), byRefrain = false;
   if(rep.refrain && rep.refrain.idx.length >= 3){
@@ -898,8 +899,19 @@ function analyzeNarrative(verses, chars){
     else st = i===scenes.length-1 ? 'Kết thúc' : (i===ci+1 ? 'Giải quyết' : 'Kết quả');
     return { stage: st, range: s.range, text: s.title };
   });
+  // Dramatic Art: chia cảnh theo 7 dấu hiệu (scenes.js) cho mọi văn tường thuật không chia theo điệp khúc
+  let S7 = null;
+  if(!byRefrain && BD.scenes7 && verses.length >= 3){ try { S7 = BD.scenes7(verses, chars, ref); } catch(e){ console.error('scenes7', e); } }
+  if(S7 && S7.scenes.length){
+    scenes.splice(0, scenes.length, ...S7.scenes); ci = S7.climaxIndex;
+    plot.splice(0, plot.length, ...S7.scenes.map(s => ({ stage: s.func, level: s.level, range: s.range, text: s.title })));
+  }
   const dlg = dialogue(verses, chars);
-  const characters = chars.slice(0,12).map(c => ({ name:c.name, role:'', note:`${c.count} lần nhắc tên · ${dlg.bySpeaker[c.name]||0} lời nói`, speaks: dlg.bySpeaker[c.name]||0, refs:c.refs }));
+  if(S7 && S7.speakers){ dlg.speeches.forEach(sp => { const k = S7.speakers[sp.ref]; if(k){ sp.speaker = k.speaker; if(k.to) sp.to = k.to; } }); dlg.bySpeaker = {}; dlg.speeches.forEach(sp => { dlg.bySpeaker[sp.speaker] = (dlg.bySpeaker[sp.speaker]||0) + 1; }); }
+  const characters = (S7 && S7.cast && S7.cast.length >= 2)
+    ? S7.cast.slice(0,12).map(c => ({ name: cap1(c.name), role: '', note: `${c.refs.length} câu có mặt · ${c.acts} câu là chủ thể · ${c.speaks} lời nói`, speaks: c.speaks, refs: c.refs }))
+    : chars.slice(0,12).map(c => ({ name:c.name, role:'', note:`${c.count} lần nhắc tên · ${dlg.bySpeaker[c.name]||0} lời nói`, speaks: dlg.bySpeaker[c.name]||0, refs:c.refs }));
+  if(S7 && S7.cast && S7.cast.length >= 2){ chars = S7.cast.map(c => ({ name: cap1(c.name), count: c.refs.length, refs: c.refs })); }
   // quan hệ: cùng xuất hiện + nói với
   const relations = [];
   dlg.speeches.forEach(sp => { if(sp.speaker && sp.to){ const tgt = chars.find(c => low(sp.to).includes(low(c.name))) || chars.find(c=>sp.to.toLowerCase().includes(c.name.toLowerCase().split(' ').pop())); if(tgt && tgt.name!==sp.speaker) relations.push({ from: sp.speaker, to: tgt.name, label: 'nói với', ref: sp.ref }); } });
@@ -922,7 +934,8 @@ function analyzeNarrative(verses, chars){
   if(rep.formula && rep.formula.idx.length>=3) techniques.push({ name:'Công thức mở đầu lặp lại', ref: rep.formula.idx.map(i=>vref(verses[i])).join(', '), note:`“${rep.formula.text}…” mở đầu ${rep.formula.idx.length} câu. Hãy để ý chỗ công thức thay đổi: đó thường là điểm nhấn.` });
   let structure = null;
   if(byRefrain){ structure = { type:'parallel', items: scenes.map((s,i)=>({ label: String.fromCharCode(65+i), range:s.range, text: s.title + ' · ' + s.event, level:0 })), note:`Bản văn được chia theo điệp khúc “${rep.refrain.text}…” (${rep.refrain.idx.length} lần). Hãy so các đơn vị với nhau để tìm cặp song song. Gợi ý tự động, cần kiểm chứng.` }; }
-  return { plotMode: pattern ? 'pattern' : 'conflict', structure, scenes, climaxIndex: ci, plot, characters, relations, dialogue: dlg, narratorAsides: asides, techniques, outline: scenes.map(s=>({ range:s.range, label: pattern ? `Đơn vị ${s.n}` : `Cảnh ${s.n}`, summary:s.title })) };
+  const s7x = S7 ? { bigIdea: S7.focus ? S7.focus + ' (Bản nháp rút từ phản ứng của các nhân vật qua các cảnh; Mục sư hiệu đính.)' : '', sceneMethod: '7', climaxWhy: S7.climaxWhy, reactions: S7.reactions, focus: S7.focus, central: S7.central, sceneNotes: S7.notes, continuation: S7.continuation } : {};
+  return { ...s7x, plotMode: S7 ? 'conflict' : (pattern ? 'pattern' : 'conflict'), structure, scenes, climaxIndex: ci, plot, characters, relations, dialogue: dlg, narratorAsides: asides, techniques, outline: scenes.map(s=>({ range:s.range, label: (pattern && !S7) ? `Đơn vị ${s.n}` : `Cảnh ${s.n}`, summary:s.title })) };
 }
 
 function analyzePoetry(verses, ref){
