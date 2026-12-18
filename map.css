@@ -319,3 +319,16 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;font-size:6.1pt;li
 .lvhint .k{font-size:6pt;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--red)}
 .lvhint .tp{font-size:9.4pt;font-weight:900;color:var(--navy);margin:.4mm 0 .8mm}.lvhint .tp i{font-style:normal;font-weight:700;font-size:7pt;color:var(--mute)}
 .lvhint ol{padding-left:5mm;font-size:8pt;font-weight:600;display:flex;flex-direction:column;gap:.5mm}
+/* gợi ý cấu trúc bài giảng */
+.smdia{background:#FBF7F0;border:.3mm solid var(--line);border-radius:1.4mm;padding:1.2mm 1.8mm;margin-bottom:1.6mm}
+.smk{font-size:6pt;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--red);margin-bottom:.6mm}
+.smcurve{height:9mm!important}
+.smstages{display:flex;gap:1mm}.smstages>div{flex:1 1 0;min-width:0;font-size:6.2pt;border-top:.7mm solid var(--red);padding-top:.5mm}
+.smstages b{display:block;color:var(--red);font-size:6pt}.smstages span{display:block;font-weight:800;color:var(--gold);font-size:5.8pt}
+.smcl{font-size:6.8pt;margin:.25mm 0;padding-left:1mm;border-left:.5mm solid var(--navy)}.smcl.l1{margin-left:8mm;border-left-color:var(--gold);color:#333}
+.smcl .r{font-weight:800;color:var(--gold);margin-right:1.2mm;font-size:6pt}.smcl em{font-style:normal;font-weight:800;color:var(--teal);font-size:5.8pt;margin-right:1mm;text-transform:uppercase}
+.smpl{display:grid;grid-template-columns:9mm 1fr 30mm;gap:1mm;font-size:6.8pt;margin:.3mm 0}.smpl .r{font-weight:800;color:var(--gold)}.smpl .in{padding-left:5mm}.smpl i{color:var(--mute);font-size:6pt}
+.smtopic{font-size:10pt;font-weight:900;color:var(--navy);margin:.6mm 0 1mm}.smtopic i{display:block;font-style:normal;font-size:5.8pt;letter-spacing:.1em;text-transform:uppercase;color:var(--red)}
+.smpts{display:flex;flex-direction:column;gap:1mm}.smpts .h{font-size:8.6pt}.smpts .h .n{font-weight:900;color:var(--red)}.smpts b.al{color:var(--navy)}
+.smpts .h .r,.smpts .d .r{font-weight:700;color:var(--gold);font-size:6.6pt}.smpts .d{font-size:6.8pt;padding-left:5mm;color:#333}.smpts .rl{font-weight:800;color:var(--teal)}
+.smsum{margin-top:1.4mm;background:var(--red-t);border-radius:1.2mm;padding:1mm 1.8mm;font-size:7.6pt}.smsum i{font-style:normal;font-weight:800;color:var(--red);font-size:6pt;text-transform:uppercase;letter-spacing:.08em;margin-right:1mm}.smsum .hint{font-size:6pt}

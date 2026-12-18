@@ -237,26 +237,8 @@ BD.buildLevels = function(map, ref, verses, chars){
       const best = x.idx.map(i => i).sort((a,b) => (principles[b].principle.length>40) - (principles[a].principle.length>40))[0];
       return { idx: x.idx, range: r.replace(/^(\d+:\d+)-(\d+):(\d+)$/, (m0,a,c2,v2) => a.split(':')[0]===c2 ? `${a}-${v2}` : m0), observe: principles[i0].observe, point: principles[best].principle, apply: th ? th.p[2].replace(/^khi\s+/,'') : '' }; });
   })();
-  // GỢI Ý CẤU TRÚC BÀI GIẢNG: đề tài + luận điểm mệnh lệnh “Hãy … Đấng …” theo từng nhóm câu
-  const RESP = ['tin cậy','tin','nghe','vâng phục','vâng lời','theo','đến','thờ phượng','ăn năn','cầu nguyện','nhớ','yêu','kính sợ','giữ','ngợi khen','trông cậy','tỉnh thức','đứng vững'];
-  const usedCue = new Set();
-  const hints = pts.map(pt => {
-    const vs = pt.idx.flatMap(i => U[i].vs); const t = low(vs.map(v=>v.flat).join(' '));
-    let verb = ''; const im = [...t.matchAll(/(?:hãy|let us)\s+([\p{Ll}]+(?:\s[\p{Ll}]+)?)/gu)].map(m=>m[1]);
-    for(const x of im){ const r = RESP.find(w => x===w || x.startsWith(w+' ')); if(r){ verb = r; break; } }
-    const sc = SCUES.map((c,ci) => ({ c, ci, n: (t.match(new RegExp(c[0].source,'giu'))||[]).length * (c[3]||1) })).filter(x=>x.n).sort((a,b)=>(usedCue.has(a.ci)-usedCue.has(b.ci)) || b.n-a.n);
-    const cue = sc[0] ? sc[0].c : null; if(sc[0]) usedCue.add(sc[0].ci);
-    const ti = exegesis[pt.idx[0]].theme; const hp = THP[ti] || THP[themes[0] ? themes[0].idx : 11];
-    const v = verb || (cue ? cue[1] : hp[0]);
-    const who = cue ? cue[2] : hp[1];
-    const rng = String(pt.range).replace(/^(\d+):(\d+)-(\d+)$/, (m0,c,a,b) => `${a}–${b}`).replace(/^(\d+):(\d+)$/, '$2');
-    return { verb: v, explicit: !!verb, who, range: pt.range, text: `Hãy ${v} ${who} (câu ${rng}).` };
-  });
-  hints.forEach((h,i) => { if(hints.slice(0,i).some(x => x.who===h.who)){ const ti = exegesis[pts[i].idx[0]].theme; const hp = THP[ti]; if(hp && !hints.some(x=>x.who===hp[1])){ h.who = hp[1]; if(!h.explicit) h.verb = hp[0]; h.text = `Hãy ${h.verb} ${h.who}` + h.text.slice(h.text.lastIndexOf(' (câu')); } } });
-  const divName = (all.match(/Đức Chúa Jêsus|Chúa Jêsus|Đức Giê-hô-va|Đức Chúa Trời|Jesus|the LORD|God/)||[''])[0].replace(/^Chúa Jêsus$/,'Đức Chúa Jêsus') || 'Đức Chúa Trời';
-  const vbs = uniq(hints.map(h => h.verb.replace(/ lời$/,'').replace(/^tin$/,'tin cậy'))).slice(0,2);
-  const hintTopic = `Hãy ${vbs.join(' và ')} ${divName}`.toUpperCase();
-  const sermon = { hintTopic, hints,
+  const outline = BD.sermonOutline ? (()=>{ try { return BD.sermonOutline(map, verses, { U, sar, mainT, keyVerse, narrG, climax }); } catch(e){ console.error('sermon', e); return null; } })() : null;
+  const sermon = { outline,
     topic: mainT ? mainT.name : (map.title || map.ref), passage: map.ref,
     purpose: mainT ? mainT.purpose : '', bigIdea: main.sentence,
     points: pts, applyStmt: mainT ? mainT.apply : '',
@@ -329,18 +311,17 @@ function lvPrinciples(L){
 }
 function lvSermon(L){
   const S = L.sermon;
-  const hint = S.hints && S.hints.length ? `<div class="lvhint"><div class="k">Gợi ý cấu trúc bài giảng</div><div class="tp"><i>Đề tài:</i> ${esc(S.hintTopic)}</div><ol>${S.hints.map(h=>`<li>${esc(h.text)}</li>`).join('')}</ol></div>` : '';
-  return panel('s12 c-red lv', `${ph('VI. Định hướng soạn bài giảng', DRAFT)}${hint}
+  return panel('s12 c-red lv', `${ph('VI. Định hướng soạn bài giảng', DRAFT)}
     <div class="lvser"><div><i>Đề tài</i>${esc(S.topic)}</div><div><i>Phân đoạn</i>${esc(S.passage)}</div><div class="w"><i>Mục đích</i>${esc(S.purpose)}</div></div>
     <div class="big"><i style="font-style:normal;font-family:inherit;font-size:6.4pt;color:#8a6a2a;letter-spacing:.06em">BIG IDEA · </i>${esc(S.bigIdea)}</div>
     <h4>Luận điểm chính (theo cấu trúc bản văn)</h4>
-    <div class="lvpts">${S.points.map((p,i)=>`<div><span class="n">${['I','II','III','IV'][i]}</span><span class="r">${esc(p.range)}</span><b>${esc(S.hints && S.hints[i] ? S.hints[i].text.replace(/\s*\(câu [^)]*\)\.$/,'') : p.point)}</b><div style="margin-top:.4mm">${esc(p.point)}</div><div class="v">Bản văn: ${esc(p.observe)}</div></div>`).join('')}</div>
+    <div class="lvpts">${S.points.map((p,i)=>`<div><span class="n">${['I','II','III','IV'][i]}</span><span class="r">${esc(p.range)}</span><b>${esc(p.point)}</b><div class="v">Bản văn: ${esc(p.observe)}</div></div>`).join('')}</div>
     <div class="lv2" style="margin-top:1.2mm"><div><h4>Mệnh đề áp dụng</h4>${esc(S.applyStmt)}</div><div><h4>Câu kết luận</h4>${esc(S.conclusion)}</div></div>`);
 }
 BD.levelBodies = function(m, need){
   const L = m.levels; if(!L) return null;
   const p4 = need('I.4 Từ ngữ quan trọng', lvWords(L)) + need('I.5 Chủ thể · hành động · kết quả', lvSar(L)) + need('II.5 Dòng tư tưởng và đỉnh điểm', lvFlow(L)) + need('II.1 Giải kinh từng nhóm câu', lvExegesis(L)) + need('II.3 Vấn đề khó', lvHard(L)) + need('II.4 Ý định tác giả', lvIntent(L));
-  const p5 = need('III. Thần học Kinh Thánh', lvBT(L)) + need('IV. Thần học hệ thống', lvST(L)) + need('V. Nguyên tắc', lvPrinciples(L)) + need('VI. Định hướng bài giảng', lvSermon(L));
+  const p5 = need('III. Thần học Kinh Thánh', lvBT(L)) + need('IV. Thần học hệ thống', lvST(L)) + need('V. Nguyên tắc', lvPrinciples(L)) + need('Gợi ý cấu trúc bài giảng', BD.sermonPanel ? BD.sermonPanel(L.sermon.outline, ph, panel) : '') + need('VI. Định hướng bài giảng', lvSermon(L));
   return [p4, p5];
 };
 })();
