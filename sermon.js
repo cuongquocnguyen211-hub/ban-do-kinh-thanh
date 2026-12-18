@@ -198,7 +198,8 @@ BD.sermonOutline = function(map, verses, X){
     const vv = allC.v; const pick = Object.keys(vv).find(k => BASE(k) === L && !others.has(vv[k])) || Object.keys(vv).find(k => !others.has(vv[k]));
     if(pick){ cp.head = vv[pick]; cp.allit = BASE(pick) === L; }
   }
-  const climaxWhy = X.climax ? X.climax.why : 'câu được Kinh Thánh tham chiếu nhiều nhất';
+  const byConcept = !narr && cre && ci >= 0 && hitsOf(pts[ci].text) > 0;
+  const climaxWhy = byConcept ? `nơi ý chủ đạo của cả đoạn được nói rõ và dày đặc nhất` : (X.climax ? X.climax.why : 'câu được Kinh Thánh tham chiếu nhiều nhất');
   const LINK = (i) => {
     if(i === ci) return { tag:'Cao trào · đề tài', text:`Đỉnh điểm của bản văn (${climaxWhy}). Mọi điểm khác xoay quanh lời này.` };
     if(i < ci) return i === 0 && ci > 1
@@ -215,8 +216,9 @@ BD.sermonOutline = function(map, verses, X){
   const cv = (pool.length ? pool : cp.vs).slice().sort((a,b) => cvScore(b) - cvScore(a))[0];
   const cvIn = cv && cp.vs.includes(cv);
   const tq = cvIn ? (/(^|\s)(hãy|chớ|đừng)\s/i.test(cv.flat) ? shortClause(cv.flat, /hãy|chớ|đừng/i) : cv.flat.split(/\s+/).slice(0,24).join(' ') + (cv.flat.split(/\s+/).length > 24 ? '…' : '')) : cp.quote;
+  const fullNow = pts.every(p => p.allit);
   topic = { head: cp.head, quote: tq.replace(/[;,:]$/,''), qref: cvIn ? BD.vref(cv) : cp.qref, range: cp.range };
-  return { mode, method: METHOD[mode], topic, letter: al && al.cover >= 2 ? al.L : '', full, points: pts.map(p => ({ range:p.range, head:p.head, allit:p.allit, role:p.role, quote:p.quote, qref:p.qref, subject:p.subject, action:p.action, link:p.link, linkText:p.linkText, climax:p.climax })), diagram };
+  return { mode, method: METHOD[mode], topic, letter: al && al.cover >= 2 ? al.L : '', full: fullNow, points: pts.map(p => ({ range:p.range, head:p.head, allit:p.allit, role:p.role, quote:p.quote, qref:p.qref, subject:p.subject, action:p.action, link:p.link, linkText:p.linkText, climax:p.climax })), diagram };
 };
 
 /* ---------------- vẽ ---------------- */
