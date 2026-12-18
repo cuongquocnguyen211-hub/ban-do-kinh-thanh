@@ -160,7 +160,11 @@ $('btnExport').onclick = () => {
 applyLang();
 
 // cài app offline
-if('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol !== 'file:'){
+  const hadSW = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if(hadSW && !reloaded){ reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(()=>{});
+}
 })();
 /* Khi in: khổ giấy khác màn hình, nên co lại từng trang cho vừa A4 */
 (function(){ const refit = () => { const h = document.getElementById('sheetHost'); if(h && h.firstChild) BD.fitPages(h); };

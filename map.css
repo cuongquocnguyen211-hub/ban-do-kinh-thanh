@@ -335,3 +335,4 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;font-size:6.1pt;li
 .smtopic .q{font-size:7.6pt;font-weight:600;font-family:'Lora',serif;font-style:italic;color:var(--ink)}
 .smpts>div{padding:.6mm 1.2mm;border-radius:1.2mm}.smpts>div.top{background:var(--gold-t);border-left:1mm solid var(--gold)}
 .smpts .lk{font-size:6.8pt;padding-left:5mm;color:#333}.smpts .lk .tg{font-weight:800;color:var(--red)}
+.lvpts>div.top{background:var(--gold-t);border-left-color:var(--gold)}

@@ -95,24 +95,6 @@ function subjectOf(vs, chars, prev){
   return names[0] ? names[0].name : (/\b(chúng ta|anh em|các ngươi|ye|we|you)\b/i.test(text) ? (BD.lang==='en'?'the readers':'người nghe / người đọc') : (BD.lang==='en'?'the speaker':'người nói trong bản văn'));
 }
 const COMMONV = /^to (?:say|be|come|go|come\/go|become|have|do|make|give|speak|answer)(?:$|[:;,\s])/i;
-const SCUES = [
-  [/vinh hiển|sáng lòa|biến hóa|sáng rực|oai nghi|glory|transfigured/, 'nghe', 'Đấng có vinh quang'],
-  [/chữa|lành bịnh|được lành|đuổi quỉ|quở|phép lạ|healed|cast out|rebuked/, 'tin cậy', 'Đấng có quyền năng'],
-  [/bị nộp|bị giết|sẽ sống lại|chịu khổ|chịu đau|betrayed|be killed|suffer/, 'tin lời', 'Đấng biết trước tương lai'],
-  [/thuế|đồng bạc|bánh|câu cá|của cải|cung cấp|tribute|bread|money/, 'vâng phục', 'Đấng có quyền cung ứng'],
-  [/tha tội|tha thứ|forgive/, 'đến với', 'Đấng tha tội'],
-  [/dựng nên|làm nên|create|made/, 'thờ phượng', 'Đấng Tạo Hóa'],
-  [/chăn chiên|người chăn|đấng chăn|chăn giữ|chăn dắt|shepherd/, 'nương cậy', 'Đấng chăn giữ'],
-  [/ngai|trị vì|nước thiên đàng|nước đức chúa trời|throne|kingdom/, 'tôn thờ', 'Đấng đang cai trị'],
-  [/yêu thương|thương xót|nhơn từ|love|mercy/, 'đáp lại tình yêu của', 'Đấng yêu thương'],
-  [/xưng công bình|sự công bình|righteous|justif/, 'tin nhận', 'Đấng xưng công bình cho người tin'],
-  [/huyết|chuộc|sinh tế|của lễ|blood|sacrifice|ransom/, 'ngước nhìn', 'Đấng chịu chết thay'],
-  [/cầu nguyện|kêu cầu|pray/, 'cầu nguyện với', 'Đấng nghe lời cầu nguyện'],
-  [/đừng sợ|chớ sợ|ở cùng|fear not/, 'tin cậy', 'Đấng ở cùng chúng ta'],
-  [/phán|lời|word/, 'nghe lời', 'Đấng đang phán', .3]
-];
-// cặp gợi ý theo chủ đề thần học Kinh Thánh (cùng thứ tự với BD.BT_THEMES)
-const THP = [['thờ phượng','Đấng Tạo Hóa'],['bước đi với','Đấng giữ giao ước'],['tôn thờ','Đấng đang cai trị'],['đến gần','Đấng ở giữa dân Ngài'],['ăn năn trước','Đấng phán xét công bình'],['ngước nhìn','Đấng chịu chết thay'],['theo','Đấng giải cứu'],['tôn vinh','Đấng Christ, Vua đã hứa'],['sống xứng đáng với','Đấng đã gọi chúng ta'],['nương cậy','Đấng ban Thánh Linh'],['vâng phục','Đấng ban luật pháp'],['tin nhận','Đấng xưng công bình cho người tin'],['nhận phước từ','Đấng ban sự sống'],['an nghỉ trong','Đấng ban sự yên nghỉ'],['kính sợ','Đấng ban sự khôn ngoan'],['theo','Đấng chịu khổ rồi được vinh hiển'],['tỉnh thức chờ đợi','Đấng sẽ trở lại'],['nghe lời','Đấng đang phán'],['đáp lại tình yêu của','Đấng yêu thương thành tín'],['ngợi khen','Đấng đáng được thờ phượng']];
 const BADV = new Set(['được','như','đáng','cùng','nữa','mà','vậy','chẳng','không','há','hằng','vẫn','rất','thật','bởi','vì','nhờ','trước','sau','ở','tại','là']);
 function actionOf(vs, subj, bi, ref){
   let acts = [];
@@ -307,15 +289,17 @@ function lvPrinciples(L){
     <div class="lvform"><div class="f1"><i>Đối tượng</i>${esc(M.who)}</div><span>+</span><div class="f2"><i>Kết quả</i>${esc(M.result)}</div><span>+</span><div class="f3"><i>Điều kiện / đáp ứng</i>${esc(M.cond)}</div><span>+</span><div class="f4"><i>Chúa</i>${esc(M.god)}</div></div>
     <div class="big">${esc(M.sentence)}</div>
     <div class="lv2"><div><h4>Nguyên tắc theo từng nhóm câu</h4><table class="lvt"><tr><th>Câu</th><th>Bản văn nói</th><th>Nguyên tắc</th></tr>${L.principles.map(p=>`<tr><td class="r">${esc(p.range)}</td><td>${esc(p.observe)}</td><td>${esc(p.principle)}</td></tr>`).join('')}</table></div>
-    <div><h4>Nguyên tắc phụ (luận điểm bài giảng)</h4><ol class="lvsub">${L.subs.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div></div>`);
+    <div><h4>Nguyên tắc phụ</h4><ol class="lvsub">${L.subs.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div></div>`);
 }
 function lvSermon(L){
-  const S = L.sermon;
+  const S = L.sermon; const O = S.outline;
+  const topic = O ? `${O.topic.head} (ý cao trào, câu ${O.topic.range})` : S.topic;
+  const pts = O ? O.points.map((p,i)=>`<div class="${p.climax?'top':''}"><span class="n">${['I','II','III','IV'][i]}</span><span class="r">${esc(p.range)}</span><b>${esc(p.head)}</b><div class="v">${esc(p.link||'')} · “${esc(p.quote)}” ${esc(p.qref)}</div></div>`).join('') : '';
   return panel('s12 c-red lv', `${ph('VI. Định hướng soạn bài giảng', DRAFT)}
-    <div class="lvser"><div><i>Đề tài</i>${esc(S.topic)}</div><div><i>Phân đoạn</i>${esc(S.passage)}</div><div class="w"><i>Mục đích</i>${esc(S.purpose)}</div></div>
+    <div class="lvser"><div><i>Đề tài</i>${esc(topic)}</div><div><i>Phân đoạn</i>${esc(S.passage)}</div><div class="w"><i>Mục đích</i>${esc(S.purpose)}</div></div>
     <div class="big"><i style="font-style:normal;font-family:inherit;font-size:6.4pt;color:#8a6a2a;letter-spacing:.06em">BIG IDEA · </i>${esc(S.bigIdea)}</div>
-    <h4>Luận điểm chính (theo cấu trúc bản văn)</h4>
-    <div class="lvpts">${S.points.map((p,i)=>`<div><span class="n">${['I','II','III','IV'][i]}</span><span class="r">${esc(p.range)}</span><b>${esc(p.point)}</b><div class="v">Bản văn: ${esc(p.observe)}</div></div>`).join('')}</div>
+    <h4>Luận điểm chính (theo cấu trúc bản văn, xoay quanh cao trào)</h4>
+    <div class="lvpts">${pts}</div>
     <div class="lv2" style="margin-top:1.2mm"><div><h4>Mệnh đề áp dụng</h4>${esc(S.applyStmt)}</div><div><h4>Câu kết luận</h4>${esc(S.conclusion)}</div></div>`);
 }
 BD.levelBodies = function(m, need){
