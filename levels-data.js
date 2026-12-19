@@ -70,7 +70,7 @@ BD.BT_THEMES = [
    truth:'Đức Chúa Trời là Đấng Cứu Chuộc: Ngài trả giá để giải phóng dân Ngài và đem họ về thuộc riêng Ngài.',
    p:['Người đang bị trói buộc','được giải phóng và thuộc về Chúa','khi tin cậy Đấng Cứu Chuộc và bước theo Ngài','vì Đức Chúa Trời đã trả giá chuộc bằng chính Con Ngài'],
    purpose:'Giúp hội chúng sống như người đã được chuộc: tự do và thuộc về Chúa.', apply:'Hãy kể lại cho một người khác Chúa đã giải cứu anh chị em khỏi điều gì.' },
- { name:'Đấng Mê-si-a: Vua, Con Người, Con Đức Chúa Trời', s:['H4899','H4886','G5547','G5207','H1247','H606'], w:['xức dầu','đấng christ','con người','con đức chúa trời','con đa-vít','mê-si','christ','son of man'],
+ { name:'Đấng Mê-si-a: Vua, Con Người, Con Đức Chúa Trời', s:['H4899','H4886','G5547','G5207','H1247','H606'], w:['xức dầu','đấng christ','vua dân giu-đa','vua dân y-sơ-ra-ên','đấng mê-si-a','king of the jews','con người','con đức chúa trời','con đa-vít','mê-si','christ','son of man'],
    ot:'Dòng dõi người nữ (Sáng 3:15); Vua từ Giu-đa (Sáng 49:10); Con được xức dầu (Thi 2; 110); Con Đa-vít (II Sa 7); Đấng Em-ma-nu-ên (Ê-sai 7:14; 9:6-7); Con Người đến trong mây (Đa 7:13-14).',
    nt:'Phi-e-rơ xưng: “Thầy là Đấng Christ, Con Đức Chúa Trời hằng sống” (Ma 16:16). Tiếng từ trời: “Nầy là Con yêu dấu ta” (Ma 3:17; 17:5). Ngài là Tiên tri, Thầy Tế Lễ và Vua (Hê 1:1-3).',
    dev:'Lời hứa mơ hồ → rõ dần qua các tổ phụ, Môi-se, Đa-vít và tiên tri → Chúa Jêsus làm trọn cả ba chức vụ được xức dầu → Ngài trở lại làm Vua và Đấng Phán Xét.',

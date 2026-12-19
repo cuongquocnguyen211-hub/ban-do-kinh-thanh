@@ -219,13 +219,8 @@ BD.buildLevels = function(map, ref, verses, chars){
       const best = x.idx.map(i => i).sort((a,b) => (principles[b].principle.length>40) - (principles[a].principle.length>40))[0];
       return { idx: x.idx, range: r.replace(/^(\d+:\d+)-(\d+):(\d+)$/, (m0,a,c2,v2) => a.split(':')[0]===c2 ? `${a}-${v2}` : m0), observe: principles[i0].observe, point: principles[best].principle, apply: th ? th.p[2].replace(/^khi\s+/,'') : '' }; });
   })();
-  const outline = BD.sermonOutline ? (()=>{ try { return BD.sermonOutline(map, verses, { U, sar, mainT, keyVerse, narrG, climax, inbound: v => inboundVotes(bi, v, ref) }); } catch(e){ console.error('sermon', e); return null; } })() : null;
-  const sermon = { outline,
-    topic: mainT ? mainT.name : (map.title || map.ref), passage: map.ref,
-    purpose: mainT ? mainT.purpose : '', bigIdea: main.sentence,
-    points: pts, applyStmt: mainT ? mainT.apply : '',
-    conclusion: `${mainT ? mainT.truth : ''}${keyVerse ? ` “${keyVerse.text}” (${keyVerse.ref})` : ''}`.trim()
-  };
+  const p3 = BD.sermonIntent ? (()=>{ try { return BD.sermonIntent(map, verses, { U, keyVerse, loci }); } catch(e){ console.error('sermon', e); return null; } })() : null;
+  const sermon = { p3, passage: map.ref };
   const subs = pts.map(x => `${x.point.replace(/\.$/,'')} (${x.range}).`);
   while(subs.length < 2) subs.push(`${cap(main.result)} ${main.cond}.`);
   return { units: U.map(u=>u.range), connectors, verbs, images: images.slice(0,8), sar, exegesis, hard, prophecy, symbols, intent, flow, climax, keyVerse, themes, loci, principles, main, subs: subs.slice(0,4), sermon };
@@ -291,21 +286,10 @@ function lvPrinciples(L){
     <div class="lv2"><div><h4>Nguyên tắc theo từng nhóm câu</h4><table class="lvt"><tr><th>Câu</th><th>Bản văn nói</th><th>Nguyên tắc</th></tr>${L.principles.map(p=>`<tr><td class="r">${esc(p.range)}</td><td>${esc(p.observe)}</td><td>${esc(p.principle)}</td></tr>`).join('')}</table></div>
     <div><h4>Nguyên tắc phụ</h4><ol class="lvsub">${L.subs.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div></div>`);
 }
-function lvSermon(L){
-  const S = L.sermon; const O = S.outline;
-  const topic = O ? `${O.topic.head} (ý cao trào, câu ${O.topic.range})` : S.topic;
-  const pts = O ? O.points.map((p,i)=>`<div class="${p.climax?'top':''}"><span class="n">${['I','II','III','IV'][i]}</span><span class="r">${esc(p.range)}</span><b>${esc(p.head)}</b><div class="v">${esc(p.link||'')} · “${esc(p.quote)}” ${esc(p.qref)}</div></div>`).join('') : '';
-  return panel('s12 c-red lv', `${ph('VI. Định hướng soạn bài giảng', DRAFT)}
-    <div class="lvser"><div><i>Đề tài</i>${esc(topic)}</div><div><i>Phân đoạn</i>${esc(S.passage)}</div><div class="w"><i>Mục đích</i>${esc(S.purpose)}</div></div>
-    <div class="big"><i style="font-style:normal;font-family:inherit;font-size:6.4pt;color:#8a6a2a;letter-spacing:.06em">BIG IDEA · </i>${esc(S.bigIdea)}</div>
-    <h4>Luận điểm chính (theo cấu trúc bản văn, xoay quanh cao trào)</h4>
-    <div class="lvpts">${pts}</div>
-    <div class="lv2" style="margin-top:1.2mm"><div><h4>Mệnh đề áp dụng</h4>${esc(S.applyStmt)}</div><div><h4>Câu kết luận</h4>${esc(S.conclusion)}</div></div>`);
-}
 BD.levelBodies = function(m, need){
   const L = m.levels; if(!L) return null;
-  const p4 = need('I.4 Từ ngữ quan trọng', lvWords(L)) + need('I.5 Chủ thể · hành động · kết quả', lvSar(L)) + need('II.5 Dòng tư tưởng và đỉnh điểm', lvFlow(L)) + need('II.1 Giải kinh từng nhóm câu', lvExegesis(L)) + need('II.3 Vấn đề khó', lvHard(L)) + need('II.4 Ý định tác giả', lvIntent(L));
-  const p5 = need('III. Thần học Kinh Thánh', lvBT(L)) + need('IV. Thần học hệ thống', lvST(L)) + need('V. Nguyên tắc', lvPrinciples(L)) + need('Gợi ý cấu trúc bài giảng', BD.sermonPanel ? BD.sermonPanel(L.sermon.outline, ph, panel) : '') + need('VI. Định hướng bài giảng', lvSermon(L));
+  const p4 = need('I.4 Từ ngữ quan trọng', lvWords(L)) + need('I.5 Chủ thể · hành động · kết quả', lvSar(L)) + need('II.5 Dòng tư tưởng và đỉnh điểm', lvFlow(L)) + need('II.1 Giải kinh từng nhóm câu', lvExegesis(L)) + need('II.3 Vấn đề khó', lvHard(L));
+  const p5 = need('III. Thần học Kinh Thánh', lvBT(L)) + need('IV. Thần học hệ thống', lvST(L)) + need('V. Nguyên tắc', lvPrinciples(L)) + need('VI. Bài giảng theo ý định tác giả', BD.p3Panels ? BD.p3Panels(L.sermon.p3, ph, panel) : '');
   return [p4, p5];
 };
 })();

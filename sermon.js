@@ -1,5 +1,5 @@
-/* GỢI Ý CẤU TRÚC BÀI GIẢNG theo thể loại (chạy trên máy)
-   - Tường thuật: dàn ý đi theo diễn tiến kịch tính (Bar-Efrat ch.3: bối cảnh → xung đột → cao trào → giải quyết → kết thúc).
+/* GỢI Ý BÀI GIẢNG THEO Ý ĐỊNH TÁC GIẢ (Phần 3 của D.A.M., chạy trên máy)
+   - Tường thuật: đơn vị là cảnh (Bar-Efrat ch.3–4); cao trào chỉ là một bằng chứng, không phải đề tài.
    - Thư tín / văn xuôi lập luận: dàn ý đi theo sơ đồ câu (mệnh đề chính = luận điểm, mệnh đề phụ = giải thích, lý do, mục đích).
    - Thi ca / khôn ngoan: dàn ý đi theo khổ thơ và kiểu song đối.
    Tóm lược: từ khóa điệp âm (cùng chữ đầu) chỉ khi từ khóa nói đúng ý của bản văn; điểm nào không khớp thì giữ chữ của bản văn. */
@@ -98,151 +98,475 @@ function clauseDiagram(verses){
   return out;
 }
 
-BD.sermonOutline = function(map, verses, X){
-  const { U, sar, mainT, keyVerse, narrG } = X;
+/* ================= PHẦN 3 (Mục sư quyết định 19/12/2026) =================
+   BẢN VĂN → THỂ LOẠI → CẤU TRÚC → Ý ĐỊNH TÁC GIẢ → CHỦ ĐỀ → DÀN BÀI → ÁP DỤNG.
+   Cao trào chỉ là MỘT bằng chứng về ý định tác giả, không mặc định là đề tài; sáu giai đoạn
+   Dramatic Art không mặc định là dàn bài; điệp âm chỉ là bước biên tập cuối, tùy chọn. */
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
+const lcName = s => String(s||'').replace(/^(Các|Mấy|Những|Người|Vua|Dân|Một|Hai|Ba|Thầy|Kẻ|Bọn|Đám|Cả|Hết thảy|Mọi|Ai)(?=\s)/u, m => m.toLowerCase());
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const wordsRe = ws => new RegExp('(?<![\\p{L}])(?:' + ws.map(escRe).join('|') + ')(?![\\p{L}])', 'iu');
+const clean = t => low(String(t||'').replace(/(?:vua|king)\s+(?=\p{Lu})/gu, 'ông ')).replace(/ngôi sao/g, 'sao');
+const STOPW = new Set(['xứ','trở lại','giữ','dâng','mang']);
+const trunc = (s, n) => { s = String(s||'').trim(); const w = s.split(/\s+/); return w.length > n ? w.slice(0, n).join(' ') + '…' : s; };
+const WEAK = new Set(['nhóm','đến','đi','vào','hiện ra','tâu','trả lời','nghe','nói','bên']);
+const GOOD = /thờ|tin|vâng|theo|ngợi|tạ ơn|ăn năn|tìm|mừng|cầu nguyện|kính sợ|worship|believ|rejoic|follow|obey/i;
+const BAD = /bối rối|giận|mưu|ghen|từ chối|chẳng khứng|bí mật|troubled|wroth|angry|refus/i;
+const DIVW = /Đức Giê-hô-va|Đức Chúa Trời|Đức Chúa Jêsus|Chúa Jêsus|Thiên sứ|thiên sứ|Đức Thánh Linh|^Chúa|^Ngài|LORD|God|Jesus|angel/;
+
+/* Hồ sơ thể loại: cột “Đơn vị / Điều quyết định / Tài liệu” chép từ Phần 3 mục 2 của tài liệu D.A.M.;
+   các cột còn lại tóm tắt theo sách hướng dẫn trong kho (chỉ ghi tên chương, không chép nguyên văn). */
+const GP = {
+ narrative: { name:'Tự sự, tường thuật lịch sử', unit:'Cảnh, hồi, chuỗi chuyện', decide:'Diễn tiến câu chuyện, lời bình của người kể, từ lặp lại, chủ đề của cả sách',
+   purpose:'Thuật lại việc Đức Chúa Trời làm giữa dân Ngài để độc giả nhận biết Ngài và đáp ứng đúng.',
+   how:'Người kể ít khi nói thẳng: chọn cảnh, sắp thứ tự, để nhân vật nói và hành động, lặp lại từ khóa, đôi khi chen lời bình.',
+   struct:'Chuỗi cảnh nối tiếp; mỗi cảnh có nơi chốn, thời gian và người tham gia riêng.',
+   markers:'Đổi nơi chốn, thời gian, người tham gia; câu chuyển tiếp; khung bao (inclusio); từ lặp lại.',
+   roles:'Nhân vật và đối thoại mang ý nghĩa; lời của Đức Chúa Trời và lời bình của người kể là điểm nhìn đáng tin nhất.',
+   interp:'Đọc trọn câu chuyện trước khi rút nguyên tắc; không dừng sau từng cảnh để tìm bài học đạo đức; hỏi câu chuyện bày tỏ gì về Đức Chúa Trời.',
+   src:'Bar-Efrat, Narrative Art in the Bible, ch.3–5; Chisholm, Interpreting the Historical Books, ch.1 và ch.5 (Proclaiming Narrative Texts)', tag:'HT' },
+ gospel: { name:'Tường thuật Phúc Âm', unit:'Cảnh, giai thoại, lời tuyên bố của Chúa Jêsus', decide:'Diễn tiến, điểm nhìn của Đức Chúa Trời, lời của Chúa Jêsus, liên văn bản Cựu Ước',
+   purpose:'Trình bày Chúa Jêsus là ai và Ngài đã làm gì, để độc giả tin và theo Ngài.',
+   how:'Người kể đặt các nhân vật phản ứng trước Chúa Jêsus; dùng lời trích Cựu Ước, lời của Chúa Jêsus và lời bình để cho biết điểm nhìn đúng.',
+   struct:'Giai thoại và cảnh nối nhau theo chủ đề và địa lý của sách Phúc Âm.',
+   markers:'Đổi nơi chốn, thời gian, người tham gia; công thức “có chép” / “để được ứng nghiệm”; lời tuyên bố của Chúa Jêsus; khung bao.',
+   roles:'Nhân vật là những kiểu đáp ứng trước Chúa Jêsus; lời Cựu Ước được trích cho biết ý nghĩa sự kiện.',
+   interp:'Đọc trong mạch cả sách Phúc Âm; nhận ra điểm nhìn của Đức Chúa Trời qua lời người kể và lời Kinh Thánh được trích; Chúa Jêsus là trung tâm.',
+   src:'Powell, “Narrative Criticism”, Hearing the New Testament, tr. 239–255; Moloney, “Writing a Narrative Commentary on the Gospel of Mark”', tag:'HT' },
+ parable: { name:'Dụ ngôn (ví dụ)', unit:'Một câu chuyện ngắn và bối cảnh kể', decide:'Điểm nhấn cuối, người nghe ban đầu',
+   purpose:'Dùng một câu chuyện đời thường để người nghe nhìn lại mình trước nước Đức Chúa Trời.',
+   how:'Câu chuyện ngắn, ít nhân vật, thường có điểm bất ngờ ở cuối; ý nghĩa gắn với người nghe ban đầu và câu hỏi đã gây ra dụ ngôn.',
+   struct:'Bối cảnh kể (ai hỏi, vì sao) → câu chuyện → điểm nhấn cuối hoặc câu hỏi.',
+   markers:'Lời dẫn “giống như”, câu hỏi kết, lời giải của Chúa Jêsus.',
+   roles:'Nhân vật đại diện cho các thái độ; không phải chi tiết nào cũng mang ý nghĩa riêng.',
+   interp:'Tìm điểm nhấn chính trong bối cảnh kể; tránh ẩn dụ hóa từng chi tiết.',
+   src:'Chưa có sách chuyên về dụ ngôn trong kho tài liệu', tag:'CKC' },
+ discourse: { name:'Diễn từ, bài giảng', unit:'Khối lời dạy', decide:'Mạch lập luận của người nói',
+   purpose:'Truyền đạt lời dạy của người nói cho người nghe cụ thể trong câu chuyện.',
+   how:'Mệnh lệnh, lời hứa, tương phản, câu “quả thật”, ví dụ minh họa.',
+   struct:'Các khối lời dạy nối bằng từ chuyển ý và đề tài.',
+   markers:'Lời mở và kết của bài nói; “ta nói cùng các ngươi”; điệp từ.',
+   roles:'Người nghe trong câu chuyện là người nhận đầu tiên; lời dạy là trọng tâm.',
+   interp:'Theo dõi mạch lập luận; giữ bối cảnh câu chuyện bao quanh bài nói.',
+   src:'Chưa có sách hướng dẫn riêng trong kho', tag:'TH' },
+ poetry: { name:'Thơ ca (Thi Thiên)', unit:'Câu thơ, khổ, song song', decide:'Các khổ, hình ảnh, loại thánh thi',
+   purpose:'Dạy dân Chúa cầu nguyện, ngợi khen, than thở và tin cậy bằng lời được soi dẫn.',
+   how:'Song đối giữa các dòng, hình ảnh cụ thể, đổi người nói hoặc người được nói đến (Ngài → Chúa).',
+   struct:'Khổ thơ; chuyển ý khi đổi hình ảnh, người nói hoặc người được nói đến.',
+   markers:'Song đối, điệp khúc, khung bao, đổi ngôi, “Sê-la”.',
+   roles:'Hình ảnh mang ý nghĩa; loại thánh thi cho biết mục đích bài thơ.',
+   interp:'Xác định loại thánh thi; giải nghĩa hình ảnh trong thế giới người xưa; theo dõi diễn tiến của lòng tin.',
+   src:'Futato, Interpreting the Psalms, ch.1 (Appreciating the Poetry), ch.2 (Viewing the Whole), ch.4–5', tag:'HT' },
+ wisdom: { name:'Văn khôn ngoan', unit:'Câu châm ngôn, bài thơ, đối thoại', decide:'Chủ đề và bối cảnh văn chương',
+   purpose:'Dạy cách sống khôn ngoan trong sự kính sợ Đức Giê-hô-va giữa đời thường.',
+   how:'Câu ngắn đối chiếu (khôn/dại, siêng/lười), lời cha dặn con, bài thơ, đối thoại.',
+   struct:'Nhóm châm ngôn theo chủ đề, hoặc bài thơ, bài giảng khôn ngoan.',
+   markers:'“Hỡi con”, tương phản hai lối sống, “kính sợ Đức Giê-hô-va”.',
+   roles:'Các kiểu người (khôn, dại, kẻ ác) là hình mẫu; hình ảnh lấy từ đời sống hằng ngày.',
+   interp:'Châm ngôn là nguyên tắc chung, không phải lời hứa tuyệt đối; đọc trong thế giới quan kính sợ Chúa.',
+   src:'Curtis, Interpreting the Wisdom Books, ch.1, ch.4–6', tag:'HT' },
+ prophecy: { name:'Tiên tri', unit:'Lời sấm, đơn vị có công thức mở và đóng', decide:'Ý chính mà tác giả nhấn mạnh xuyên suốt phân đoạn',
+   purpose:'Gọi dân giao ước trở về với Đức Chúa Trời: cảnh cáo, kết án, hứa phục hồi.',
+   how:'Lời sấm bằng thơ; thể loại phụ (lời xét xử, lời khốn thay, lời hứa cứu rỗi); hình ảnh mạnh.',
+   struct:'Đơn vị lời sấm mở bằng công thức sứ giả và đóng bằng lời kết.',
+   markers:'“Đức Giê-hô-va phán như vầy”, “khốn thay”, “trong ngày đó”, lời buộc tội và tuyên án.',
+   roles:'Đức Chúa Trời là người nói; tiên tri là sứ giả; dân sự là người nhận.',
+   interp:'Biết bối cảnh lịch sử; nhận diện thể loại phụ; tìm nguyên tắc rồi mới áp dụng.',
+   src:'Smith, Interpreting the Prophetic Books, ch.1 (Genres of Prophecy), ch.3, ch.5–6', tag:'HT' },
+ apocalyptic: { name:'Khải tượng (khải huyền)', unit:'Khải tượng và lời giải', decide:'Dàn bài giải kinh của chương, lời giải của thiên sứ',
+   purpose:'Cho dân Chúa đang chịu khổ thấy Đức Chúa Trời tể trị lịch sử và sẽ chiến thắng.',
+   how:'Biểu tượng, con số, thiên sứ giải nghĩa, cảnh trên trời và dưới đất.',
+   struct:'Khải tượng → phản ứng của người thấy → lời giải.',
+   markers:'“Tôi thấy”, “sau đó”, thiên sứ giải thích, biểu tượng lặp lại.',
+   roles:'Biểu tượng mang nghĩa theo lời giải trong bản văn và theo Cựu Ước.',
+   interp:'Để bản văn tự giải biểu tượng; không đoán chi tiết thời sự; giữ sứ điệp hy vọng.',
+   src:'Taylor, Interpreting Apocalyptic Literature, ch.2–5; Pate, Interpreting Revelation', tag:'HT' },
+ epistle: { name:'Thư tín', unit:'Mệnh đề, đoạn lập luận', decide:'Mệnh đề chính, lý do, điều kiện, mệnh lệnh',
+   purpose:'Dạy giáo lý và khuyên bảo một hội thánh cụ thể trong hoàn cảnh cụ thể.',
+   how:'Lập luận bằng mệnh đề chính và phụ, từ nối (vì, vậy, nhưng, để), mệnh lệnh dựa trên giáo lý.',
+   struct:'Đoạn lập luận; phần trình bày giáo lý dẫn tới phần khuyên bảo.',
+   markers:'Từ nối logic, “vậy”, “hỡi anh em”, đổi từ trình bày sang mệnh lệnh.',
+   roles:'Lập luận là xương sống; mệnh lệnh đứng trên nền giáo lý.',
+   interp:'Theo dõi mạch lập luận; mệnh đề chính mang ý chính; đọc trong hoàn cảnh của hội thánh nhận thư.',
+   src:'Chưa có sách hướng dẫn về thư tín trong kho', tag:'TH' },
+ law: { name:'Luật pháp', unit:'Điều luật, nhóm luật', decide:'Mục đích của luật trong giao ước',
+   purpose:'Cho dân đã được cứu biết sống thánh khiết trong giao ước với Đức Chúa Trời.',
+   how:'Luật tuyệt đối (“chớ”), luật có điều kiện (“nếu ai…”), lý do kèm theo.',
+   struct:'Nhóm luật theo đề tài; lời mở và lý do thần học.',
+   markers:'“Ngươi chớ”, “nếu ai”, “ta là Đức Giê-hô-va”.',
+   roles:'Lý do đi kèm điều luật cho biết mục đích.',
+   interp:'Đọc luật trong giao ước và nhìn qua sự làm trọn của Đấng Christ; tìm nguyên tắc đằng sau điều luật.',
+   src:'Chưa có sách chuyên trong kho', tag:'CKC' }
+};
+const genreKey = map => { const g = map.genre, st = String(map.subtype||''); if(/Ví dụ|parable/i.test(st)) return 'parable'; if(g==='narrative' && /Phúc Âm|Gospel/i.test(st)) return 'gospel'; return GP[g] ? g : 'narrative'; };
+const LOCK = new Set(['quote','aside','divine','climax','purpose','conclusion','command','edge','frame']);
+const PSRESP = { 'Ngợi khen':'ngợi khen Ngài vì Ngài là ai và đã làm gì', 'Than thở':'mang nỗi đau đến trước mặt Chúa và tiếp tục tin cậy Ngài', 'Cảm tạ':'cảm tạ Ngài trước mặt hội chúng', 'Tin cậy':'tin cậy Ngài giữa mọi hoàn cảnh', 'Vương giả':'tôn Đấng Christ là Vua', 'Khôn ngoan / Luật pháp':'chọn con đường của Lời Chúa', 'Si-ôn':'vui mừng vì Chúa ngự giữa dân Ngài' };
+const AFF = { law:[10], wisdom:[14] };
+const KPH = { genre:'chủ đề tiêu biểu của thể loại (Phần 3, mục 2)', quote:'lời Kinh Thánh được trích', aside:'lời bình của người kể', repeat:'từ lặp lại', divine:'lời và việc của Đức Chúa Trời', reaction:'cách các nhân vật đáp ứng', frame:'khung bao / điệp khúc', command:'mệnh lệnh', purpose:'mệnh đề mục đích', conclusion:'kết luận của lập luận', climax:'cao trào', edge:'cảnh mở đầu và phần kết', form:'loại thánh thi', image:'hình ảnh', book:'mục đích của cả sách' };
+
+/* ---------- 3. bằng chứng cho ý định tác giả ---------- */
+function gatherEvidence(map, verses, ctx){
+  const E = []; const vr = BD.vref; const narr = map.genre === 'narrative';
+  const add = (kind, label, refs, text, w) => E.push({ kind, label, refs: [].concat(refs||[]).filter(Boolean), text: String(text||''), w });
+  const nr = r => String(r||'').split(' ').pop();
+  const bk = String(map.book||'');
+  ((map.intertext||{}).quotes||[]).slice(0,4).forEach(q => { const here = bk && String(q.ot.ref).startsWith(bk + ' ') && !String(q.nt.ref).startsWith(bk + ' ');
+    if(here) add('quote', 'Được Tân Ước trích dẫn', nr(q.ot.ref), `${q.ot.ref} → ${q.nt.ref}. ${q.ot.text}`, 1.5);
+    else add('quote', 'Trích dẫn Cựu Ước', nr(q.nt.ref), `${q.ot.ref} → ${q.nt.ref}. ${q.ot.text} ${q.nt.text}`, 3); });
+  verses.forEach(v => { if(/ứng nghiệm|lời (?:của )?(?:đấng )?tiên tri|có chép|đã chép|lời chép|it is written|fulfilled|by the prophet/i.test(v.flat) && !E.some(e => e.refs.includes(vr(v)))) add('quote', 'Lời Kinh Thánh được dẫn (“có chép”)', vr(v), v.flat, 2.5); });
+  (map.narratorAsides||[]).slice(0,3).forEach(a => add('aside', 'Lời bình của người kể', a.ref, a.text||a.note||'', 3));
+  const reps = C.map(([k, re]) => { const hits = verses.map(x => ({ v:x, m: low(x.flat).match(wre(re)) || [] })).filter(h => h.m.length);
+    return { k, n: hits.reduce((a,h)=>a+h.m.length,0), refs: hits.map(h => vr(h.v)), words: uniq(hits.flatMap(h => h.m)) }; })
+    .filter(r => r.refs.length >= 2).sort((a,b) => b.n - a.n).slice(0,5);
+  reps.forEach(r => add('repeat', 'Từ / ý lặp lại', r.refs, `“${r.words.slice(0,3).join('”, “')}” ×${r.n}`, Math.min(3, .8*r.refs.length)));
+  const DIV = /(Đức Chúa Trời|Đức Giê-hô-va|Đức Chúa Jêsus|Chúa Jêsus|thiên sứ|the LORD|God|Jesus)[^.;:]{0,40}?(phán|mách bảo|truyền|đáp|said|warned|commanded)|(?:được|bị) Đức Chúa Trời (mách|truyền|phán)|warned of God/;
+  verses.filter(v => DIV.test(v.flat)).slice(0,2).forEach(v => add('divine', 'Lời / hành động của Đức Chúa Trời', vr(v), v.flat, 2));
+  const R = map.reactions||[];
+  if(R.length >= 2) add('reaction', 'Phản ứng đối chiếu của các nhân vật', uniq(R.flatMap(r => r.refs)), R.map(r => `${r.who}: ${r.acts.slice(0,3).join(', ')}`).join('; '), 2.5);
+  const st = map.structure||{};
+  if(/inclusio|chiasm/i.test(st.type||'')) add('frame', st.type==='inclusio' ? 'Khung bao (inclusio)' : 'Cấu trúc đồng tâm', (st.items||[]).map(i => i.range), (st.items||[]).map(i => i.text).join(' … '), 1.5);
+  (map.refrains||[]).slice(0,2).forEach(r => add('frame', 'Điệp khúc', r.refs||r.ref, r.text||r.line||'', 2.5));
+  if(!narr) verses.filter(v => /(^|[\s:;,“])(hãy|chớ|đừng|let us|be ye)\s/i.test(v.flat)).slice(0,3).forEach(v => add('command', 'Mệnh lệnh / lời kêu gọi', vr(v), v.flat, 2));
+  const PUR = /(hầu cho|để cho|để|đặng|in order that)\s/i;
+  if(narr){ const v0 = verses.slice(0,3).find(v => PUR.test(v.flat)); if(v0) add('purpose', 'Mục đích nêu ở phần mở đầu', vr(v0), v0.flat.slice(v0.flat.search(PUR)), 1.5); }
+  else verses.filter(v => /(hầu cho|để tỏ ra|để cho|in order that)/i.test(v.flat)).slice(0,2).forEach(v => add('purpose', 'Mệnh đề mục đích', vr(v), v.flat, 1.5));
+  (map.flow||[]).filter(f => /Kết luận|Conclusion/.test(f.move||'')).slice(0,2).forEach(f => add('conclusion', 'Kết luận của lập luận (“vậy”)', f.ref, f.text, 2));
+  if(narr && map.scenes && map.climaxIndex >= 0 && map.scenes[map.climaxIndex]){ const s = map.scenes[map.climaxIndex]; add('climax', 'Cao trào (chỉ là một bằng chứng)', s.range, `${s.event} ${map.climaxWhy||''}`, 1.5); }
+  if(narr && verses.length >= 4){ add('edge', 'Cảnh mở đầu', vr(verses[0]), verses[0].flat, 1); add('edge', 'Phần kết', vr(verses[verses.length-1]), verses[verses.length-1].flat, 1); }
+  if(map.psalmType) add('form', 'Loại thánh thi', [], `${map.psalmType}. ${map.psalmBasis||''}`, 1.5);
+  const im = (map.imagery||[]).slice(0,4); if(im.length >= 2) add('image', 'Hình ảnh chủ đạo', uniq(im.map(i => i.ref)), im.map(i => `${i.image}: ${i.meaning}`).join('; '), 1.5);
+  if(ctx && ctx.purpose) add('book', 'Mục đích của cả sách', [], ctx.purpose, 1);
+  return E;
+}
+
+/* ---------- 4. 3–5 đề tài đề xuất, mỗi đề tài có căn cứ ---------- */
+function themeCands(map, verses, E, ctx, units, gk){
+  const T = BD.BT_THEMES||[]; const vr = BD.vref; const A = BD._A;
+  const evVerses = e => verses.filter(v => e.refs.some(r => A.inRange(vr(v), r)));
+  const scoreBy = test => {
+    const hitE = E.filter(e => test(e.text) || (LOCK.has(e.kind) && evVerses(e).some(v => test(v.flat))));
+    const byKind = {}; hitE.forEach(e => { byKind[e.kind] = Math.max(byKind[e.kind]||0, e.w); });
+    const kinds = Object.keys(byKind);
+    const base = Object.values(byKind).reduce((a,b)=>a+b,0) + .3*(hitE.length - kinds.length);
+    const covU = units.filter(u => u.vs.some(v => test(v.flat)));
+    return { hitE, kinds, base, covU };
+  };
+  const out = [];
+  T.forEach((t, ti) => {
+    const aff = (AFF[gk]||[]).includes(ti) ? 2 : 0;
+    const re = wordsRe(t.w.filter(w => !STOPW.has(w))); const LAWV = /ngươi chớ|chớ có|hãy nhớ|hãy hiếu kính|thou shalt/i;
+    const test = aff && gk === 'law' ? (s => re.test(clean(s)) || LAWV.test(s)) : (s => re.test(clean(s)));
+    const anchors = verses.filter(v => test(v.flat)); if(!anchors.length) return;
+    const s = scoreBy(test); if(aff) s.kinds = s.kinds.concat(['genre']);
+    out.push({ kind:'bt', t, ti, aff, title: t.name, re, test, anchors, ...s, score: (s.base + aff + 2*s.covU.length/units.length + (anchors.length >= 2 ? .5 : 0)) * (anchors.length >= 2 || aff ? 1 : .6) });
+  });
+  C.forEach(([k, re0, v]) => {
+    const re = new RegExp(wre(re0).source, 'iu'); const test = s => re.test(clean(s));
+    const anchors = verses.filter(x => test(x.flat)); if(anchors.length < 2) return;
+    const dup = out.some(o => o.kind==='bt' && anchors.filter(a => o.anchors.includes(a)).length >= .5*anchors.length);
+    if(dup) return;
+    const s = scoreBy(test);
+    out.push({ kind:'concept', k, title: Object.values(v)[0], re, test, anchors, ...s, score: s.base + 2*s.covU.length/units.length + .3 });
+  });
+  const R = (map.reactions||[]).filter(r => !DIVW.test(r.who));
+  const hasPos = R.some(r => r.acts.some(a => GOOD.test(a))), hasNeg = R.some(r => r.acts.some(a => BAD.test(a)));
+  if(R.length >= 2 && map.central && hasPos && hasNeg){
+    const keys = R.map(r => low(r.who).replace(/^(các|vua|mấy|những) /,'').split(' ').slice(-2).join(' '));
+    const re = wordsRe(keys); const test = s => re.test(low(s));
+    const anchors = verses.filter(v => test(v.flat)); const s = scoreBy(test);
+    out.push({ kind:'reaction', title: `${R.length === 2 ? 'Hai cách' : 'Những cách'} đáp ứng trước ${map.central}`, re, test, anchors, ...s,
+      score: (s.base + 2*s.covU.length/units.length) * .9, note: 'Hệ số 0,9: ưu tiên điều bản văn bày tỏ về Đức Chúa Trời trước khi nói về con người (Chisholm, ch.5: Đức Chúa Trời bày tỏ gì về Ngài; con người nên đáp ứng thế nào).' });
+  }
+  const STRONG = ['quote','aside','divine','conclusion','command','reaction','purpose'];
+  const keep = out.filter(o => o.kinds.some(k => k !== 'book' && k !== 'form') && (o.kind !== 'bt' || o.anchors.length >= 2 || o.aff || o.kinds.some(k => STRONG.includes(k))));
+  keep.sort((a,b) => b.score - a.score);
+  return keep.slice(0, 5);
+}
+
+/* ---------- đơn vị cấu trúc theo thể loại ---------- */
+function structureUnits(map, verses, U){
+  const vr = BD.vref; const A = BD._A;
+  const nvs = g => g.vs.length;
+  const mergeAt = (G, k) => { const a = G[k], b = G[k+1]; G.splice(k, 2, { vs: a.vs.concat(b.vs), scenes: (a.scenes||[]).concat(b.scenes||[]), clauses: (a.clauses||[]).concat(b.clauses||[]), agent: a.agent === b.agent ? a.agent : '' }); };
+  const cap4 = G => { let merged = false; while(G.length > 4){ let k = 0, best = 1e9; for(let i=0;i<G.length-1;i++){ const n = nvs(G[i]) + nvs(G[i+1]); if(n < best){ best = n; k = i; } } mergeAt(G, k); merged = true; } return merged; };
+  const vsIn = r => verses.filter(v => A.inRange(vr(v), r));
+  if(map.sceneMethod === '7' && (map.scenes||[]).length >= 2){
+    let G = []; map.scenes.forEach(s => { const last = G[G.length-1]; if(last && last.agent && last.agent === s.agentDisp) { last.scenes.push(s); last.vs = last.vs.concat(vsIn(s.range)); } else G.push({ agent: s.agentDisp, scenes:[s], vs: vsIn(s.range) }); });
+    if(G.length < 2) G = map.scenes.map(s => ({ agent: s.agentDisp, scenes:[s], vs: vsIn(s.range) }));
+    const byAgent = G.length;
+    let single = false; for(let k; G.length > 3 && (k = G.findIndex(g => g.vs.length < 2)) >= 0; ){ mergeAt(G, k === 0 ? 0 : k-1); single = true; }
+    const capped = cap4(G);
+    let why = byAgent < map.scenes.length
+      ? `${map.scenes.length} cảnh được gom thành ${G.length} ý: các cảnh liền nhau có cùng nhân vật hành động chính đi chung một ý (cảnh được xác định bởi người tham gia: Bar-Efrat, tr. 96–97). Ranh giới cảnh chỉ là ứng viên cho phân đoạn của ý lớn, không mặc định mỗi cảnh là một ý (Phần 3, mục 8).`
+      : `Mỗi cảnh có nhân vật hành động chính khác nhau, nên các ý đi theo cảnh, đúng thứ tự người kể sắp xếp.`;
+    if(single) why += ' Cảnh chỉ một câu (chuyển tiếp hoặc kết) được gộp vào cảnh kề bên (Bar-Efrat ch.4).';
+    if(capped) why += ' Các cảnh kề nhau ngắn nhất được gộp thêm để còn 4 ý (Phần 3: thường 2–4 ý).';
+    return { mode:'scenes', why, groups: G };
+  }
   const genre = map.genre;
-  const narr = ['narrative','discourse'].includes(genre) || (genre==='apocalyptic' && map.scenes);
-  // 1. các nhóm câu
-  let groups = [];
-  let mode = '';
-  if(narr){
-    const eps = []; U.forEach((u,i) => { if(!eps.length || u.major) eps.push([i]); else eps[eps.length-1].push(i); });
-    if(eps.length >= 2){ mode = 'episodes'; groups = eps.map(ix => ({ ix })); }
-    else {
-      mode = 'drama';
-      const stageOf = r => ((map.plot||[]).find(p => p.range === r) || {}).stage || '';
-      const MOVE = st => /Bối cảnh|Mở đầu/.test(st) ? 0 : /Phát triển|xung đột|Khủng hoảng/.test(st) ? 1 : /Cao trào/.test(st) ? 2 : /Giải quyết|Kết quả/.test(st) ? 3 : 4;
-      U.forEach((u,i) => { const mv = MOVE(stageOf(u.range)); const g = groups[groups.length-1]; if(g && g.mv === mv) g.ix.push(i); else groups.push({ ix:[i], mv, stage: stageOf(u.range) }); });
-    }
-  } else { mode = genre==='poetry' || genre==='wisdom' ? 'stanza' : 'clauses'; groups = U.map((u,i) => ({ ix:[i] })); }
-  const nv = g => g.vs ? g.vs.length + 1 : g.ix.reduce((a,i)=>a+U[i].vs.length,0);
-  if(mode==='clauses'){
+  let G = [], mode, why;
+  if(genre === 'epistle' || genre === 'discourse' || genre === 'prophecy'){
     const cl = clauseDiagram(verses);
     if(cl.length >= 4){
-      let blocks = []; cl.forEach(c => { if(!blocks.length || c.level===0) blocks.push({ cl:[c], brk: c.level===0 && /^(nhưng|song|vậy|cho nên|vả|but|therefore)$/i.test(c.conn) }); else blocks[blocks.length-1].cl.push(c); });
-      const len = b => b.cl.reduce((a,c)=>a+c.text.length,0);
-      while(blocks.length > 4){ let k=0,best=1e9; for(let i=0;i<blocks.length-1;i++){ const n = len(blocks[i])+len(blocks[i+1]) + (blocks[i+1].brk ? 400 : 0); if(n<best){best=n;k=i;} } blocks.splice(k,2,{ cl: blocks[k].cl.concat(blocks[k+1].cl), brk: blocks[k].brk }); }
-      const vOf = r => verses.find(v => BD.vref(v)===r);
-      groups = blocks.map(b => { const refs = uniq(b.cl.map(c=>c.ref)); const vs = refs.map(vOf).filter(Boolean); const a = refs[0], z = refs[refs.length-1];
-        return { vs, clauses: b.cl, text: b.cl.map(c=>c.text).join(' '), range: a===z ? a : `${a}-${z.split(':').pop()}` }; });
+      let blocks = []; cl.forEach(c => { if(!blocks.length || (c.level === 0 && /^(nhưng|song|vậy|cho nên|vả|bởi đó|but|therefore|wherefore)$/i.test(c.conn))) blocks.push({ cl:[c] }); else blocks[blocks.length-1].cl.push(c); });
+      const vOf = r => verses.find(v => vr(v) === r);
+      G = blocks.map(b => ({ clauses: b.cl, vs: uniq(b.cl.map(c => c.ref)).map(vOf).filter(Boolean) }));
+      // một câu không thuộc hai ý
+      for(let i=1;i<G.length;i++){ const prevLast = G[i-1].vs[G[i-1].vs.length-1]; if(G[i].vs[0] === prevLast && G[i].vs.length > 1) G[i].vs = G[i].vs.slice(1); else if(G[i].vs[0] === prevLast){ mergeAt(G, i-1); i--; } }
+      mode = 'clauses'; why = 'Ý mới bắt đầu ở mệnh đề chính mở bằng từ chuyển ý lớn (nhưng, vậy, cho nên, vả…), tức chỗ lập luận đổi hướng; mệnh đề phụ (vì, để, bởi) ở lại trong ý mà nó giải thích.';
     }
   }
-  if(mode==='drama' && groups.length < 3 && U.length >= 3){ mode = 'drama'; groups = U.map((u,i) => ({ ix:[i], stage: ((map.plot||[]).find(p=>p.range===u.range)||{}).stage || '' })); }
-  for(let k; groups.length > 2 && (k = groups.findIndex(g => nv(g) < 2)) >= 0; ){ const j = k===0 ? 1 : (k===groups.length-1 ? k-1 : (nv(groups[k-1]) <= nv(groups[k+1]) ? k-1 : k+1)); const a = Math.min(j,k); groups.splice(a, 2, { ix: groups[a].ix.concat(groups[a+1].ix), stage: [groups[a].stage, groups[a+1].stage].filter(Boolean).join(' + ') }); }
-  while(groups.length > 4){ let k=0,best=1e9; for(let i=0;i<groups.length-1;i++){ const n = nv(groups[i])+nv(groups[i+1]); if(n<best){best=n;k=i;} } groups.splice(k,2,{ ix: groups[k].ix.concat(groups[k+1].ix), mv: groups[k].mv, stage: [groups[k].stage, groups[k+1].stage].filter(Boolean).join(' + ') }); }
-  // 2. mỗi nhóm: câu, ý, câu then chốt
-  const used = new Set();
-  const pts = groups.map((g, gi) => {
-    const vs = g.vs || g.ix.flatMap(i => U[i].vs); const t = low(g.text || vs.map(v=>v.flat).join(' '));
-    const r0 = vs[0], r1 = vs[vs.length-1]; const range = g.range || BD.vrange(r0, r1);
-    const cands = conceptHits(t).slice(0,4);
-    const c0 = cands.find(c => !used.has(c.k)) || cands[0]; if(c0) used.add(c0.k);
-    if(c0){ const i0 = cands.indexOf(c0); if(i0 > 0){ cands.splice(i0,1); cands.unshift(c0); } }
-    // câu then chốt của nhóm: nhiều dấu hiệu ý chính + lời trực tiếp + mệnh lệnh
-    const score = v => { const lv = low(v.flat); return (c0 ? (lv.match(wre(C[c0.i][1]))||[]).length*2 : 0) + (/hãy|chớ|đừng/.test(lv)?1.5:0) + (/phán|rằng/.test(lv)?.5:0) + v.flat.length/400; };
-    const kv = g.clauses ? { flat: g.clauses.slice().sort((a,b)=>score({flat:b.text})-score({flat:a.text}))[0].text } : vs.slice().sort((a,b)=>score(b)-score(a))[0];
-    if(g.clauses) kv.ref = g.clauses.slice().sort((a,b)=>score({flat:b.text})-score({flat:a.text}))[0].ref;
-    const quote = shortClause(kv.flat, c0 ? new RegExp(wre(C[c0.i][1]).source,'iu') : null);
-    const s = (g.ix ? sar[g.ix[0]] : null) || {};
-    let role = '';
-    if(mode==='drama') role = g.stage || '';
-    if(mode==='episodes'){ const sc = (map.scenes||[]).filter(x => vs.some(v => BD.vref(v)===String(x.range).split('-')[0] || (x.range && x.range.startsWith(BD.vref(v)+'-')))); const peak = sc.sort((a,b)=>(b.tension||0)-(a.tension||0))[0]; role = `Phân cảnh ${gi+1}` + (peak ? ` · đỉnh điểm ở câu ${peak.range}` : ''); }
-    if(mode==='stanza') role = `Khổ ${gi+1}`;
-    if(mode==='clauses') role = `Đơn vị tư tưởng ${gi+1}`;
-    return { range, vs, text: t, cands, c0, quote, qref: kv.ref || BD.vref(kv), role, subject: s.subject || '', action: s.action || '' };
-  });
-  // 3. điệp âm
-  const al = pts.length >= 2 ? alliterate(pts) : null;
-  const full = al && al.cover === pts.length;
-  pts.forEach((p, i) => {
-    const a = al && al.m[i];
-    const taken = new Set(pts.map((q,j) => j!==i && al && al.m[j] ? al.m[j].phrase : null).concat(pts.slice(0,i).map(q=>q.head)));
-    p.head = a ? a.phrase : (p.c0 ? (Object.values(p.c0.v).find(x => !taken.has(x)) || `“${p.quote}”`) : `“${p.quote}”`);
-    p.allit = !!a;
-  });
-  // 4. đề tài: lời then chốt của toàn đoạn
-  const kvAll = keyVerse ? verses.find(v => BD.vref(v)===keyVerse.ref) : null;
-  const imp = verses.find(v => /(?:hãy|chớ|đừng)\s/i.test(v.flat) && /tiếng|phán|rằng|Đức Chúa|Chúa/i.test(v.flat));
-  const allC = conceptHits(low(verses.map(v=>v.flat).join(' ')))[0];
-  let topic;
-  const inClimax = v => X.climax && BD._A.inRange(BD.vref(v), X.climax.range);
-  if(imp && narr && inClimax(imp)) topic = `“${shortClause(imp.flat, /hãy|chớ|đừng/i)}”`;
-  else if(allC){ const re = wre(C[allC.i][1]); const v = verses.slice().sort((a,b)=>(low(b.flat).match(re)||[]).length - (low(a.flat).match(re)||[]).length)[0]; topic = `“${shortClause(v.flat, new RegExp(re.source,'iu'))}”`; }
-  else topic = kvAll ? `“${shortClause(kvAll.flat)}”` : (mainT ? mainT.name : map.ref);
-  topic = topic.replace(/^“(?:tức là|ấy là|vì|bởi vì|và|nhưng|song|để|hầu cho|for|and|but|that)\s+/i, '“').replace(/^“(\p{Ll})/u, (m0,c)=>'“'+c.toUpperCase());
-  // 5. sơ đồ
-  let diagram = null;
-  if(mode==='drama' || mode==='episodes'){
-    const pl = (map.plot||[]).length ? map.plot : (map.scenes||[]).map(s => ({ stage:'', range:s.range, text:s.title }));
-    const tens = r => ((map.scenes||[]).find(s=>s.range===r)||{}).tension || 0;
-    diagram = { kind:'drama', items: pl.map(x => ({ stage: x.stage, range: x.range, text: x.text, tension: tens(x.range) })) };
-  } else if(mode==='stanza'){
-    diagram = { kind:'poem', items: (map.lines||[]).slice(0,14).map(l => ({ ref:l.ref, cola:l.cola, type:l.type })) };
-  } else {
-    diagram = { kind:'clauses', items: clauseDiagram(verses).slice(0,28) };
+  if(!G.length){
+    if(genre === 'poetry' || genre === 'wisdom'){
+      const so = (map.structure && map.structure.items||[]).filter(i => i.range);
+      const soCov = so.reduce((a,i) => a + vsIn(i.range).length, 0);
+      G = so.length >= 2 && soCov >= .8*verses.length ? so.map(i => ({ vs: vsIn(i.range), label: i.label })) : U.map(u => ({ vs: u.vs.slice() }));
+      mode = 'stanza'; why = 'Mỗi ý theo một khổ thơ: khổ mới bắt đầu khi đổi hình ảnh, người nói hoặc người được nói đến (Futato, ch.1–2).';
+    } else {
+      const eps = []; U.forEach(u => { if(!eps.length || u.major) eps.push({ vs: u.vs.slice() }); else eps[eps.length-1].vs = eps[eps.length-1].vs.concat(u.vs); });
+      G = eps.length >= 2 ? eps : U.map(u => ({ vs: u.vs.slice() }));
+      mode = 'units'; why = 'Mỗi ý theo một đơn vị của bản văn (đổi thời gian, nơi chốn hoặc chủ thể).';
+    }
   }
-  const METHOD = { drama:'Văn tường thuật: dàn ý đi theo diễn tiến kịch tính của câu chuyện (bối cảnh, xung đột, cao trào, giải quyết, kết thúc). Bar-Efrat, ch.3; Chisholm.', episodes:'Văn tường thuật nhiều phân cảnh: mỗi phân cảnh là một luận điểm, giữ đúng thứ tự người kể sắp xếp. Bar-Efrat, ch.3–4.', stanza:'Thi ca: dàn ý đi theo khổ thơ và kiểu song đối; luận điểm lấy từ hình ảnh chủ đạo của mỗi khổ. Futato.', clauses:'Văn lập luận: dàn ý đi theo sơ đồ câu; mệnh đề chính làm luận điểm, mệnh đề phụ (lý do, mục đích, phương cách) làm phần giải thích.' };
-  // CAO TRÀO = ĐỀ TÀI: các điểm còn lại bổ nghĩa cho ý cao trào
-  const firstRef = r => String(r||'').split('-')[0];
-  const inPt = (p, r) => p.vs.some(v => BD.vref(v) === r) || (p.qref === r);
-  let ci = -1;
-  const cre = allC ? wre(C[allC.i][1]) : null; const hitsOf = t => cre ? (low(t).match(cre)||[]).length : 0;
-  if(narr && X.climax) ci = pts.findIndex(p => inPt(p, firstRef(X.climax.range)));
-  else if(cre){ let b = -1; pts.forEach((p,i) => { const h = hitsOf(p.text); if(h > b){ b = h; ci = i; } }); if(b <= 0) ci = -1; }
-  if(ci < 0 && keyVerse) ci = pts.findIndex(p => inPt(p, keyVerse.ref));
-  if(ci < 0 && X.climax) ci = pts.findIndex(p => inPt(p, firstRef(X.climax.range)));
-  if(ci < 0) ci = Math.floor((pts.length-1)/2);
-  const cp = pts[ci];
-  if(!narr && allC && cp.c0 && cp.c0.k !== allC.k && cp.cands.some(c => c.k === allC.k)){
-    const others = new Set(pts.filter(q => q !== cp).map(q => q.head)); const L = al ? al.L : '';
-    const vv = allC.v; const pick = Object.keys(vv).find(k => BASE(k) === L && !others.has(vv[k])) || Object.keys(vv).find(k => !others.has(vv[k]));
-    if(pick){ cp.head = vv[pick]; cp.allit = BASE(pick) === L; }
+  G = G.filter(g => g.vs.length);
+  for(let k; G.length > 2 && (k = G.findIndex(g => g.vs.length < 2 && !(g.clauses||[]).length)) >= 0; ){ mergeAt(G, k === G.length-1 ? k-1 : (k === 0 ? 0 : (nvs(G[k-1]) <= nvs(G[k+1]) ? k-1 : k))); }
+  if(cap4(G)) why += ' Các nhóm kề nhau ngắn nhất được gộp để còn 4 ý (Phần 3: thường 2–4 ý).';
+  if(G.length === 1 && verses.length >= 4){ const h = Math.ceil(verses.length/2); G = [{ vs: verses.slice(0,h) }, { vs: verses.slice(h) }]; why = 'Bản văn là một mạch liền, không có từ chuyển ý lớn ở giữa; tạm chia làm hai nửa, Mục sư hiệu đính.'; }
+  return { mode, why, groups: G };
+}
+
+BD.sermonIntent = function(map, verses, X){
+  const { U, keyVerse, loci } = X;
+  const vr = BD.vref; const T = BD.BT_THEMES||[];
+  const gk = genreKey(map); const prof = GP[gk];
+  const ctx = map.context || {};
+  const narr = map.genre === 'narrative';
+  const SU = structureUnits(map, verses, U);
+  const units = SU.groups.map(g => ({ vs: g.vs, range: BD.vrange(g.vs[0], g.vs[g.vs.length-1]) }));
+  const E = gatherEvidence(map, verses, ctx);
+  const cands = themeCands(map, verses, E, ctx, units, gk);
+  let author = String(ctx.author||'').split(/\s*[(,;]/)[0].trim() || 'Tác giả'; if(/^không rõ|^khuyết danh|unknown/i.test(author)) author = narr ? 'Người kể' : 'Tác giả';
+  const rd = String(ctx.setting||'').match(/^Viết cho\s+(.+)$/i); const readers = rd ? rd[1] : (ctx.setting ? `độc giả ban đầu (${lcName(ctx.setting)})` : 'độc giả ban đầu');
+  const R = map.reactions||[];
+  const HR = R.filter(r => !DIVW.test(r.who));
+  const pos = HR.find(r => r.acts.some(a => GOOD.test(a)) && !r.acts.slice(0,2).some(a => BAD.test(a)));
+  const neg = pos ? HR.filter(r => r !== pos && r.acts.some(a => BAD.test(a))) : [];
+  const firstWordUniq = arr => { const seen = new Set(); return arr.filter(a => { const w = a.split(' ')[0]; if(seen.has(w)) return false; seen.add(w); return true; }); };
+  const posActs = pos ? firstWordUniq(pos.acts.filter(a => GOOD.test(a))).slice(0,2) : [];
+  const negActs = r => firstWordUniq(r.acts.filter(a => BAD.test(a))).slice(0,2);
+  const imps = verses.filter(v => /(^|[\s:;,“])(hãy|let us)\s/i.test(v.flat));
+  const imp = (cands[0] && imps.find(v => cands[0].test(v.flat))) || imps[0];
+  const impClause = imp ? (imp.flat.match(/(?:hãy|let us)\s[^.;!?”]*/i)||[''])[0].replace(/^(hãy|let us)\s/i,'').trim() : '';
+  const textResp = !narr && impClause && gk !== 'law' ? { text: `khi ${trunc(impClause, 14)}`, src: `mệnh lệnh của bản văn (${vr(imp)})` }
+    : (pos && posActs.length ? { text: `khi ${posActs.join(' và ')} như ${lcName(pos.who)} đã làm`, src: `cách ${lcName(pos.who)} đáp ứng trong câu chuyện (${pos.refs.slice(0,3).join(', ')})` }
+    : (PSRESP[map.psalmType] ? { text: `khi ${PSRESP[map.psalmType]}`, src: `loại thánh thi “${map.psalmType}” (Futato, ch.4: Interpreting the Categories)` } : null));
+  const btOf = c => c.kind === 'bt' ? c.t : c.kind === 'concept' ? null : (() => { let b = null, bn = 0; cands.concat([]).forEach(o => { if(o.kind !== 'bt') return; const n = c.anchors.filter(a => o.anchors.includes(a)).length; if(n > bn){ bn = n; b = o.t; } }); if(!b){ T.forEach(t => { const re = wordsRe(t.w.filter(w => !STOPW.has(w))); const n = c.anchors.filter(a => re.test(clean(a.flat))).length; if(n > bn){ bn = n; b = t; } }); } return b; })();
+  const anchorOf = c => { const pri = c.hitE.filter(e => ['quote','aside','divine','conclusion'].includes(e.kind)).flatMap(e => e.refs);
+    const sc = v => (pri.some(r => BD._A.inRange(vr(v), r)) ? 10 : 0) + (clean(v.flat).match(new RegExp(c.re.source,'giu'))||[]).length + (/Đức Giê-hô-va|Đức Chúa Trời|Đức Chúa Jêsus|Chúa Jêsus|the LORD|God/.test(v.flat) ? 2 : 0);
+    const vs = c.anchors.map((v,i) => [v,i]).sort((a,b) => (sc(b[0]) - sc(a[0])) || (a[1] - b[1])).map(x => x[0]);
+    const v = vs[0]; return v ? { ref: vr(v), text: shortClause(v.flat, new RegExp(c.re.source, 'iu')) } : null; };
+  const fitOf = c => { const ph = uniq(c.kinds.map(k => KPH[k]).filter(Boolean)).slice(0,4).join(', ');
+    if(gk === 'narrative' || gk === 'gospel' || gk === 'parable') return `Người kể cho thấy chủ đề này qua ${ph}: đúng cách văn tự sự truyền đạt (cho thấy hơn là nói thẳng).`;
+    if(gk === 'epistle' || gk === 'discourse' || gk === 'law') return `Chủ đề nằm trên mạch lập luận (${ph}), là xương sống của thể loại này.`;
+    if(gk === 'poetry') return `Chủ đề được nói qua ${ph} và song đối, đúng cách thơ ca truyền đạt.`;
+    if(gk === 'prophecy') return `Chủ đề nằm trong chính lời sấm (${ph}).`;
+    if(gk === 'wisdom') return `Chủ đề nằm trong lời khuyên và tương phản của văn khôn ngoan (${ph}).`;
+    return `Chủ đề được tỏ ra qua ${ph}, theo cách của thể loại khải tượng.`; };
+  cands.forEach(c => {
+    c.anchor = anchorOf(c);
+    c.bt = btOf(c);
+    c.basis = uniq(c.anchors.map(vr)).slice(0,6);
+    const labels = uniq(c.hitE.map(e => e.label));
+    c.link = `${c.kinds.length} loại bằng chứng: ${labels.slice(0,5).join('; ')}.`;
+    c.fit = fitOf(c);
+    c.why = `Có mặt ở ${c.covU.length}/${units.length} đơn vị cấu trúc (${c.covU.map(u => u.range).join('; ')})${c.anchor ? `; lời neo trong bản văn: “${c.anchor.text}” (${c.anchor.ref})` : ''}.`;
+    c.onlyClimax = c.kinds.length === 1 && c.kinds[0] === 'climax';
+    c.climaxShare = Math.round(100 * ((c.hitE.find(e => e.kind === 'climax')||{}).w || 0) / Math.max(1, c.base));
+  });
+  const chosen = cands[0] || null;
+  const others = cands.slice(1);
+  let chosenWhy = '';
+  if(chosen){
+    const bookHit = chosen.kinds.includes('book');
+    chosenWhy = `Được chọn vì (1) có nhiều loại bằng chứng độc lập nhất trong bản văn (${chosen.kinds.length}: ${uniq(chosen.kinds.map(k => KPH[k])).join(', ')}); (2) ${chosen.covU.length*2 >= units.length ? `có mặt ở ${chosen.covU.length}/${units.length} đơn vị cấu trúc, nên là sứ điệp của cả phân đoạn chứ không của một sự kiện` : `có mặt ở ${chosen.covU.length}/${units.length} đơn vị cấu trúc; chưa phủ cả phân đoạn, Mục sư cân nhắc kết hợp với đề xuất kế tiếp`}; (3) ${bookHit ? 'khớp với mục đích của cả sách' : 'không mâu thuẫn với mục đích của cả sách'}; (4) ${chosen.kinds.includes('climax') ? `cao trào chỉ chiếm khoảng ${chosen.climaxShare}% trọng số bằng chứng` : 'không dựa vào cao trào'}.`
+      + (others.length ? ` Các đề xuất còn lại vẫn đúng với bản văn nhưng hẹp hơn (ít loại bằng chứng hoặc ít đơn vị hơn); có thể dùng làm ý phụ.` : '');
   }
-  const byConcept = !narr && cre && ci >= 0 && hitsOf(pts[ci].text) > 0;
-  const climaxWhy = byConcept ? `nơi ý chủ đạo của cả đoạn được nói rõ và dày đặc nhất` : (X.climax ? X.climax.why : 'câu được Kinh Thánh tham chiếu nhiều nhất');
-  const LINK = (i) => {
-    if(i === ci) return { tag:'Cao trào · đề tài', text:`Đỉnh điểm của bản văn (${climaxWhy}). Mọi điểm khác xoay quanh lời này.` };
-    if(i < ci) return i === 0 && ci > 1
-      ? { tag:'Bối cảnh cho đề tài', text:`Đặt nền cho cao trào: cho người nghe biết hoàn cảnh để hiểu vì sao “${(cp.head[0].toLowerCase()+cp.head.slice(1))}” là điều then chốt.` }
-      : { tag:'Dẫn lên đề tài', text:`Tạo căng thẳng dẫn thẳng tới cao trào ở câu ${cp.range}.` };
-    return i === pts.length-1 && pts.length - ci > 2
-      ? { tag:'Áp dụng của đề tài', text:`Hệ quả sau cùng của cao trào: “${(cp.head[0].toLowerCase()+cp.head.slice(1))}” được sống ra thế nào.` }
-      : { tag:'Đáp ứng với đề tài', text:`Phản ứng trực tiếp trước cao trào ở câu ${cp.range}.` };
+  // 5. Big Idea
+  const P = chosen && chosen.bt ? chosen.bt.p : ['Người tin', 'được biến đổi', 'khi tin cậy và vâng theo điều bản văn dạy', 'vì Đức Chúa Trời thành tín với lời Ngài'];
+  const isC = chosen && chosen.kind === 'concept';
+  const claim = chosen ? (isC && chosen.anchor ? `chủ đề “${chosen.title}” qua lời “${chosen.anchor.text}” (${chosen.anchor.ref})` : P[3].replace(/^vì\s+/,'')) : '';
+  const theoClaim = isC && chosen.anchor ? `“${chosen.anchor.text}” (${chosen.anchor.ref})` : P[3].replace(/^vì\s+/,'');
+  let hist;
+  const pick2 = (r, re) => { const a = r.acts.filter(x => re.test(x)); return firstWordUniq(a.length ? a : r.acts).slice(0,2).join(' và '); };
+  if(narr && pos && neg.length) hist = `${lcName(pos.who)} ${pick2(pos, GOOD)}, còn ${lcName(neg[0].who)} ${pick2(neg[0], BAD)}`;
+  else if(narr && map.scenes && map.scenes.length){ const sc = map.scenes, cl = sc[map.climaxIndex] || sc[sc.length-1]; hist = cl === sc[0] ? lcName(sc[0].title) : `${lcName(sc[0].title)} … ${lcName(cl.title)}`; }
+  else if(map.flow && map.flow.length) hist = `“${trunc(map.flow[0].text, 18)}”`;
+  else if(map.lines && map.lines.length){ const lastU = SU.groups[SU.groups.length-1]; const l2 = lastU && lastU !== SU.groups[0] ? (map.lines.find(l => l.ref === vr(lastU.vs[0]))||{}).cola : null; hist = `“${map.lines[0].cola[0].replace(/[,;:.]$/,'')}”${l2 ? ` … “${l2[0].replace(/[,;:.]$/,'')}”` : ''}`; }
+  else hist = `“${trunc(verses[0].flat, 18)}”`;
+  const verb = narr ? 'thuật lại rằng' : (gk === 'poetry' ? 'xưng nhận' : 'viết');
+  const evPh = chosen ? uniq(chosen.kinds.map(k => KPH[k])).filter(x => x !== 'mục đích của cả sách').slice(0,3).join(', ') : '';
+  const exe = chosen ? `${author} ${verb} ${hist}; qua ${evPh || 'cấu trúc của phân đoạn'}, tác giả cho ${readers} thấy ${claim}${chosen.kind !== 'concept' && chosen.anchor ? `, như lời “${chosen.anchor.text}” (${chosen.anchor.ref})` : ''}.` : '';
+  const resp = textResp ? textResp.text : P[2];
+  const r0 = resp.replace(/^khi\s+/,'');
+  const hom = !chosen ? '' : !isC ? `${cap(P[0])} ${P[1]} ${resp}, ${P[3]}.`
+    : (gk === 'poetry' ? `Hôm nay người tin vẫn có thể xưng nhận cùng tác giả: “${chosen.anchor.text}”; vì vậy hãy ${r0}.` : `“${chosen.anchor.text}” (${chosen.anchor.ref}) vẫn là lẽ thật hôm nay; vì vậy người nghe được kêu gọi ${r0}.`);
+  const respSrc = textResp ? textResp.src : (chosen && chosen.bt ? `đáp ứng chung của chủ đề “${chosen.bt.name}” [AI], cần Mục sư kiểm chứng với bản văn` : 'đáp ứng chung [AI], cần Mục sư kiểm chứng với bản văn');
+  // 3. ba cấp độ và tám câu hỏi
+  const sec = ctx.section ? `phần “${ctx.section}”` : '';
+  const after = (ctx.after||[])[0];
+  const levels = {
+    hist: `${cap(hist)}. ${readers ? `Với ${readers}` : 'Với độc giả ban đầu'}${ctx.date ? ` (${ctx.date})` : ''}, phân đoạn này thuộc ${sec || 'mạch của sách'}.`,
+    auth: chosen ? `${cap(claim)}. Đây là chân lý vượt khỏi hoàn cảnh ban đầu, được bản văn chứng minh qua ${evPh}.` : '',
+    app: chosen ? `${hom} ${chosen.bt && chosen.bt.apply ? `Gợi ý thực hành [AI]: ${chosen.bt.apply}` : ''}`.trim() : ''
   };
-  pts.forEach((p,i) => { const L = LINK(i); p.link = L.tag; p.linkText = L.text; p.climax = i === ci; });
-  const inb = X.inbound || (() => 0);
-  const cvScore = v => (/(^|\s)(hãy|chớ|đừng)\s/i.test(v.flat) && narr ? 1000 : 0) + (narr ? 0 : hitsOf(v.flat) * 100) + inb(v);
-  const pool = narr && X.climax ? cp.vs.filter(v => BD._A.inRange(BD.vref(v), X.climax.range)) : cp.vs;
-  const cv = (pool.length ? pool : cp.vs).slice().sort((a,b) => cvScore(b) - cvScore(a))[0];
-  const cvIn = cv && cp.vs.includes(cv);
-  const tq = cvIn ? (/(^|\s)(hãy|chớ|đừng)\s/i.test(cv.flat) ? shortClause(cv.flat, /hãy|chớ|đừng/i) : cv.flat.split(/\s+/).slice(0,24).join(' ') + (cv.flat.split(/\s+/).length > 24 ? '…' : '')) : cp.quote;
-  const fullNow = pts.every(p => p.allit);
-  topic = { head: cp.head, quote: tq.replace(/[;,:]$/,''), qref: cvIn ? BD.vref(cv) : cp.qref, range: cp.range };
-  return { mode, method: METHOD[mode], topic, letter: al && al.cover >= 2 ? al.L : '', full: fullNow, points: pts.map(p => ({ range:p.range, head:p.head, allit:p.allit, role:p.role, quote:p.quote, qref:p.qref, subject:p.subject, action:p.action, link:p.link, linkText:p.linkText, climax:p.climax })), diagram };
+  const topLoci = (loci||[]).filter(l => l.direct).sort((a,b) => b.score - a.score).slice(0,2);
+  const Q = chosen ? [
+    ['Tác giả đang truyền đạt điều gì?', `${chosen.title}: ${claim}.`],
+    ['Tại sao tác giả viết bản văn này?', `${ctx.purpose ? `Mục đích của sách: ${ctx.purpose}.` : ''} ${sec ? `Phân đoạn nằm trong ${sec}${after ? `, dẫn vào phần “${after.title}” (${after.range})` : ''}.` : ''}`.trim()],
+    ['Tác giả muốn độc giả ban đầu hiểu điều gì?', `${cap(hist)}, và qua đó hiểu ${claim}.`],
+    ['Tác giả muốn độc giả ban đầu tin điều gì?', chosen.bt ? chosen.bt.truth : `${cap(theoClaim)}.`],
+    ['Tác giả muốn độc giả ban đầu đáp ứng thế nào?', `${cap(resp.replace(/^khi\s+/,''))}. Nguồn: ${respSrc}.`],
+    ['Chi tiết cấu trúc nào chứng minh ý định đó?', chosen.hitE.filter(e => e.kind !== 'book').slice(0,5).map(e => `${e.label}${e.refs.length ? ` (${e.refs.slice(0,3).join(', ')})` : ''}`).join('; ') + '.'],
+    ['Bản văn đóng góp gì vào thông điệp của cả sách?', `${ctx.redemptive ? `${ctx.redemptive}. ` : ''}${sec ? `Trong ${sec}, phân đoạn góp vào chủ đề “${chosen.title}”.` : ''}`.trim()],
+    ['Ý nghĩa thần học nào được thể hiện?', `${cap(theoClaim)}.${topLoci.length ? ` Tín lý liên quan trực tiếp: ${topLoci.map(l => `${l.name} (${l.g})`).join('; ')}.` : ''}`]
+  ] : [];
+  // 6. dàn bài theo cấu trúc bản văn
+  const btTests = T.map(t => ({ t, re: wordsRe(t.w.filter(w => !STOPW.has(w))) }));
+  const pts = SU.groups.map((g, i) => {
+    const vs = g.vs; const range = units[i].range; const text = vs.map(v => v.flat).join(' ');
+    const negR = g.agent ? neg.find(r => low(r.who) === low(g.agent)) : null;
+    const posR = g.agent && pos && low(pos.who) === low(g.agent) ? pos : null;
+    let title, meaning, basis;
+    const kv = vs.slice().sort((a,b) => ((chosen && chosen.test(b.flat)) - (chosen && chosen.test(a.flat))) || (/(hãy|chớ|đừng)\s/i.test(b.flat) - /(hãy|chớ|đừng)\s/i.test(a.flat)) || (b.flat.length - a.flat.length))[0];
+    const quote = shortClause(kv.flat, chosen ? new RegExp(chosen.re.source, 'iu') : null);
+    if(g.scenes && g.scenes.length){
+      const lt = low(text); const rx = (R.find(r => g.agent && low(r.who) === low(g.agent)) || { acts:[] }).acts;
+      const pool = uniq(g.scenes.flatMap(s => String((s.markers||{}).actions||'').split(/,\s*/)).concat(rx)).filter(a => a && lt.includes(low(a)) && !WEAK.has(a));
+      const strong = pool.filter(a => GOOD.test(a) || BAD.test(a)); const rest = pool.filter(a => !strong.includes(a));
+      const acts = strong.concat(rest).slice(0,3).sort((x,y) => lt.indexOf(low(x)) - lt.indexOf(low(y)));
+      title = `${g.agent || g.scenes[0].agentDisp || ''} ${acts.join(', ')}`.trim();
+      meaning = g.scenes.map(s => `${s.title}${(s.markers||{}).situation ? ` (${s.markers.situation})` : ''}`).join('; ') + '.';
+      const s0 = g.scenes[0];
+      basis = i === 0 ? `Mở đầu phân đoạn: nơi chốn ${s0.place || (s0.markers||{}).setting || '(không nêu)'}; người tham gia: ${(s0.markers||{}).participants || g.agent || ''}.`
+        : `Ranh giới cảnh: ${((s0.boundary||{}).signals||[]).slice(0,3).map(x => `${x[0]}: ${x[1]}`).join('; ') || 'đổi nhân vật hành động'}.`;
+      if(g.scenes.length > 1) basis += ` Gồm ${g.scenes.length} cảnh liền nhau cùng nhân vật hành động chính.`;
+    } else if(g.clauses && g.clauses.length){
+      const main = g.clauses.find(c => c.level === 0 && c.text.split(/\s+/).length >= 4) || g.clauses.find(c => c.level === 0) || g.clauses[0];
+      title = `“${cap(trunc(main.text.replace(/^[“"]/,''), 12))}”`;
+      const subs = g.clauses.filter(c => c.level === 1).slice(0,3);
+      meaning = `Mệnh đề chính: “${trunc(main.text, 22)}” (${main.ref})${subs.length ? `. Giải thích bằng: ${subs.map(c => `${c.fn.toLowerCase()} (“${trunc(c.text, 8)}”, ${c.ref})`).join('; ')}` : ''}.`;
+      basis = main.conn ? `Mở bằng từ nối “${main.conn}” (${(main.fn||'').toLowerCase()}): lập luận chuyển sang bước mới.` : (i === 0 ? 'Mệnh đề chính đầu tiên của phân đoạn.' : 'Mệnh đề chính mới trong mạch lập luận.');
+    } else {
+      const l0 = (map.lines||[]).find(l => l.ref === vr(vs[0]));
+      const iv = vs.find(v => /(^|[\s:;,“])(hãy|chớ|đừng|ngươi chớ)\s/i.test(v.flat));
+      const tt = l0 && map.genre === 'poetry' ? l0.cola[0] : (iv ? shortClause(iv.flat, /hãy|chớ|đừng/i) : quote);
+      title = `“${cap(trunc(String(tt).replace(/[,;:.]$/,''), 12))}”`;
+      const lines = (map.lines||[]).filter(l => vs.some(v => vr(v) === l.ref));
+      const types = uniq(lines.map(l => (l.type||'').split(' (')[0])).filter(Boolean);
+      meaning = `${vs.length > 1 ? `Câu ${range}` : `Câu ${range}`}: “${trunc(vs[0].flat, 20)}”${vs.length > 1 ? ' …' : ''}`;
+      basis = types.length ? `Song đối: ${types.slice(0,2).join(', ')}.` : (g.label ? `Khối ${g.label} trong cấu trúc của bài.` : 'Đơn vị của bản văn.');
+      const imgs = (map.imagery||[]).filter(x => vs.some(v => vr(v) === x.ref)).slice(0,2);
+      if(imgs.length) basis += ` Hình ảnh: ${imgs.map(x => `${x.image} (${x.meaning})`).join('; ')}.`;
+    }
+    const ths = btTests.map(b => ({ t: b.t, n: vs.filter(v => b.re.test(clean(v.flat))).length })).filter(x => x.n).sort((a,b) => b.n - a.n);
+    const direct0 = chosen && vs.some(v => chosen.test(v.flat));
+    const uc = conceptHits(clean(text))[0];
+    let truth, th = null;
+    if(direct0) { const dv = vs.find(v => chosen.test(v.flat)); const dc = dv ? shortClause(dv.flat, new RegExp(chosen.re.source, 'iu')) : ''; truth = `${cap(theoClaim)}${dc && !theoClaim.includes(dc) ? `; trong nhóm câu này: “${trunc(dc, 14)}” (${vr(dv)})` : ''}.`; th = chosen.bt; }
+    else if(ths[0] && ths[0].n >= 2) { th = ths[0].t; truth = `${cap(th.p[3].replace(/^vì\s+/,''))} (chủ đề “${th.name}”) [AI].`; }
+    else if(uc) { const ure = new RegExp(wre(C[uc.i][1]).source, 'iu'); const uv = vs.find(v => ure.test(clean(v.flat))) || vs[0]; truth = `${Object.values(uc.v)[0]}: “${shortClause(uv.flat, ure)}” (${vr(uv)}) [AI].`; }
+    else truth = `${cap(theoClaim)}.`;
+    const direct = chosen && vs.some(v => chosen.test(v.flat));
+    let link;
+    if(negR) link = `Đối chiếu: ${lcName(negR.who)} ${negActs(negR).join(', ')}; sự tương phản làm nổi bật sứ điệp.`;
+    else if(direct){ const hits = vs.filter(v => chosen.test(v.flat)).map(vr); link = `Trình bày trực tiếp sứ điệp (câu ${hits.slice(0,4).join(', ')}).`; }
+    else if(i === 0) link = 'Đặt vấn đề và bối cảnh cho sứ điệp.';
+    else if(i === SU.groups.length - 1) link = 'Cho thấy hệ quả của sứ điệp.';
+    else link = 'Phát triển sứ điệp sang bước kế tiếp.';
+    const pimp = vs.find(v => /(^|[\s:;,“])(hãy|chớ|đừng|let us)\s/i.test(v.flat));
+    let apply;
+    if(negR) apply = `Tránh thái độ của ${lcName(negR.who)}: ${negActs(negR).join(', ')} trước ${map.central || 'Chúa'}.`;
+    else if(posR) apply = `Đáp ứng như ${lcName(posR.who)}: ${posActs.join(', ') || posR.acts.slice(0,2).join(', ')}.`;
+    else if(pimp && !narr) apply = `Làm theo lời kêu gọi: “${trunc((pimp.flat.match(/(?:hãy|chớ|đừng|let us)\s[^.;!?”]*/i)||[pimp.flat])[0], 14)}” (${vr(pimp)}).`;
+    else if(direct0 && textResp) apply = `${cap(textResp.text.replace(/^khi\s+/,''))}.`;
+    else apply = th && th.apply ? `${th.apply} [AI]` : (textResp ? `${cap(textResp.text.replace(/^khi\s+/,''))}.` : 'Mục sư soạn phần áp dụng từ chân lý của ý này.');
+    const cands2 = conceptHits(low(text)).slice(0,4);
+    return { range, title, meaning, basis, truth, link, apply, quote, qref: vr(kv), text, cands: cands2 };
+  });
+  // 7. điệp âm (tùy chọn, sau cùng)
+  const used = new Set();
+  pts.forEach(p => { const c0 = p.cands.find(c => !used.has(c.k)) || p.cands[0]; if(c0){ used.add(c0.k); const i0 = p.cands.indexOf(c0); if(i0 > 0){ p.cands.splice(i0,1); p.cands.unshift(c0); } } });
+  const al = pts.length >= 2 && pts.every(p => p.cands.length) ? alliterate(pts) : null;
+  let allit = { letter:'', note:'Không tìm được điệp âm tự nhiên cho các ý: dùng tiêu đề chính xác ở trên.' };
+  if(al && al.cover >= 2){
+    pts.forEach((p, i) => { const a = al.m[i]; p.alt = a ? a.phrase : ''; });
+    allit = { letter: al.L, note: al.cover === pts.length
+      ? `Điệp âm “${al.L}” cho cả ${pts.length} ý. Phép thử: mỗi cụm từ là một ý có thật trong chính nhóm câu đó, nên bỏ điệp âm đi nội dung vẫn đúng.`
+      : `Điệp âm “${al.L}” chỉ hợp với ${al.cover}/${pts.length} ý; ý còn lại giữ tiêu đề chính xác, không gượng ép.` };
+  }
+  // 9. bảng kiểm
+  const covered = new Set(SU.groups.flatMap(g => g.vs.map(vr)));
+  const allCovered = verses.every(v => covered.has(vr(v)));
+  const ok = (b, yes, no) => b ? { s:'✓', t: yes } : { s:'!', t: no };
+  const checks = chosen ? [
+    ['Dàn bài phản ánh ý định của tác giả', ok(chosen.kinds.length >= 2, `đề tài có ${chosen.kinds.length} loại bằng chứng trong bản văn`, 'đề tài mới có một loại bằng chứng; Mục sư cần kiểm thêm')],
+    ['Phù hợp với thể loại văn chương', { s:'✓', t:`phân tích theo ${prof.name.toLowerCase()}: ${prof.unit.toLowerCase()}` }],
+    ['Trung thành với cấu trúc bản văn', ok(allCovered, `${pts.length} ý phủ đủ mọi câu, đúng thứ tự`, 'có câu chưa thuộc ý nào')],
+    ['Phân biệt ý nghĩa lịch sử với áp dụng hiện đại', { s:'✓', t:'ba cấp độ ghi riêng; Big Idea có dạng giải kinh và dạng giảng' }],
+    ['Không có ý lớn nào chỉ để dàn bài đẹp', ok(pts.every(p => p.range && p.basis), 'mỗi ý có phân đoạn câu và căn cứ văn chương', 'có ý thiếu căn cứ')],
+    ['Không lệ thuộc quá mức vào cao trào', ok(!chosen.onlyClimax && chosen.climaxShare <= 35, chosen.kinds.includes('climax') ? `cao trào chiếm khoảng ${chosen.climaxShare}% trọng số` : 'đề tài không dựa vào cao trào', 'đề tài dựa nhiều vào cao trào')],
+    ['Không áp đặt chủ đề thần học từ bên ngoài', ok(chosen.anchors.length >= 2, `đề tài neo ở ${chosen.anchors.length} câu của chính phân đoạn`, 'đề tài chỉ neo ở một câu; kiểm lại')],
+    ['Tiêu đề không làm đổi nghĩa bản văn', { s:'✓', t:'tiêu đề chính lấy từ chữ của bản văn; tiêu đề điệp âm để riêng, tùy chọn' }],
+    ['Bỏ chơi chữ và điệp vần, nội dung vẫn chính xác', { s:'✓', t: allit.letter ? 'mỗi tiêu đề điệp âm là ý có thật trong nhóm câu' : 'không dùng điệp âm' }],
+    ['Người nghe hiểu được thông điệp tác giả muốn truyền đạt', { s:'○', t:'Mục sư tự kiểm khi soạn lời giảng' }]
+  ] : [];
+  return { gk, prof, isNarr: narr, units: { mode: SU.mode, why: SU.why, list: units.map((u,i) => ({ range: u.range, title: pts[i].title })) },
+    evidence: E.filter(e => e.kind !== 'book' || ctx.purpose), cands, chosen, chosenWhy, bigIdea: { exe, hom, respSrc }, levels, questions: Q,
+    points: pts.map(p => ({ range:p.range, title:p.title, meaning:p.meaning, basis:p.basis, truth:p.truth, link:p.link, apply:p.apply, alt:p.alt||'', quote:p.quote, qref:p.qref })), allit, checks,
+    countWhy: `${pts.length} ý${pts.length >= 2 && pts.length <= 4 ? '' : ' (ngoài khoảng thường gặp 2–4)'}: ${SU.why}` };
 };
 
-/* ---------------- vẽ ---------------- */
-BD.sermonPanel = function(S, ph, panel){
-  if(!S) return '';
-  const ROM = ['I','II','III','IV'];
-  let dia = '';
-  if(S.diagram && S.diagram.kind==='drama'){
-    const it = S.diagram.items; const mx = Math.max(1, ...it.map(x=>x.tension||0)); const W = 100/Math.max(1,it.length);
-    const pts = it.map((x,i) => `${(i+.5)*W},${38 - (x.tension||0)/mx*30}`).join(' ');
-    dia = `<div class="smdia"><div class="smk">Diễn tiến kịch tính</div><svg viewBox="0 0 100 40" preserveAspectRatio="none" class="smcurve"><polyline points="${pts}" fill="none" stroke="#9B2F2F" stroke-width=".8" vector-effect="non-scaling-stroke"/></svg>
-      <div class="smstages">${it.map(x=>`<div><b>${esc(x.stage||'')}</b><span>${esc(x.range)}</span>${esc(x.text)}</div>`).join('')}</div></div>`;
-  } else if(S.diagram && S.diagram.kind==='poem'){
-    dia = `<div class="smdia"><div class="smk">Sơ đồ song đối</div>${S.diagram.items.map(l=>`<div class="smpl"><span class="r">${esc(l.ref)}</span><div>${(l.cola||[]).map((c,i)=>`<div class="c${i?' in':''}">${i?'‖ ':''}${esc(c)}</div>`).join('')}</div><i>${esc((l.type||'').split(' (')[0])}</i></div>`).join('')}</div>`;
-  } else if(S.diagram){
-    dia = `<div class="smdia"><div class="smk">Sơ đồ câu (mệnh đề chính · mệnh đề phụ)</div>${S.diagram.items.map(c=>`<div class="smcl l${c.level}"><span class="r">${esc(c.ref)}</span>${c.fn?`<em>${esc(c.fn)}</em>`:''}${esc(c.text)}</div>`).join('')}</div>`;
-  }
-  const allitNote = S.letter ? (S.full ? `Điệp âm “${S.letter}” cho cả ${S.points.length} điểm` : `Điệp âm “${S.letter}” ở các điểm phù hợp; điểm còn lại giữ chữ của bản văn để không gượng ép`) : 'Không tìm được điệp âm tự nhiên: giữ chữ của bản văn';
-  return panel('s12 c-red lv', `${ph('Gợi ý cấu trúc bài giảng', 'đi theo bản văn và thể loại')}
-    <p class="hint" style="margin-bottom:1mm">${esc(S.method)}</p>${dia}
-    <div class="smtopic"><i>Đề tài = ý cao trào (câu ${esc(S.topic.range)})</i>${esc(S.topic.head.toUpperCase())}<div class="q">“${esc(S.topic.quote)}” <span class="r">${esc(S.topic.qref)}</span></div></div>
-    <div class="smpts">${S.points.map((p,i)=>`<div class="${p.climax?'top':''}"><div class="h"><span class="n">${ROM[i]}.</span> <b class="${p.allit?'al':''}">${esc(p.head)}</b> <span class="r">(${esc(p.range)})</span></div>
-      <div class="lk"><span class="tg">${p.climax?'★ ':'↳ '}${esc(p.link||'')}</span> ${esc(p.linkText||'')}</div>
-      <div class="d">${p.role?`<span class="rl">${esc(p.role)}</span> `:''}Bản văn: “${esc(p.quote)}” <span class="r">${esc(p.qref)}</span></div></div>`).join('')}</div>
-    <div class="smsum"><i>Tóm lược</i> <b>${esc(S.topic.head.toUpperCase())}</b>: ${S.points.map(p=>p.climax?`<b><u>${esc(p.head)}</u></b>`:`<b>${esc(p.head)}</b>`).join(' · ')} <span class="hint">(${esc(allitNote)})</span></div>`);
+/* ---------------- vẽ: VI.1 → VI.5 ---------------- */
+const TAGS = { HT:'học thuật, có trong kho', MS:'quy tắc của Mục sư (Phần 3)', AI:'đề xuất của máy, Mục sư hiệu đính', TH:'tổng hợp', CKC:'cần kiểm chứng' };
+const tg = t => `<span class="p3tag" title="${esc(TAGS[t]||'')}">[${t}]</span>`;
+BD.p3Panels = function(S, ph, panel){
+  if(!S || !S.chosen) return '';
+  const DR = 'bản nháp · Mục sư hiệu đính';
+  const P = S.prof;
+  const prof = [['Thể loại', P.name], ['Đơn vị phân tích', P.unit], ['Điều quyết định các ý lớn', P.decide], ['Mục đích', P.purpose], ['Cách truyền đạt', P.how], ['Cấu trúc', P.struct], ['Dấu hiệu văn học', P.markers], ['Vai trò nhân vật, hình ảnh, đối thoại, lập luận', P.roles], ['Nguyên tắc giải thích', P.interp]];
+  const a = panel('s12 c-navy lv p3', `${ph('VI.1 Bước 1–2 · Thể loại và cấu trúc bản văn', DR)}
+    <p class="p3way">BẢN VĂN → <b>THỂ LOẠI</b> → <b>CẤU TRÚC</b> → Ý ĐỊNH TÁC GIẢ → CHỦ ĐỀ → DÀN BÀI → ÁP DỤNG ${tg('MS')}</p>
+    <div class="lv2"><div><table class="lvt p3prof">${prof.map(r => `<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table>
+      <p class="hint">Nguồn: ${esc(P.src)} ${tg(P.tag)}</p></div>
+    <div><h4>Các đơn vị cấu trúc của phân đoạn</h4><ol class="p3units">${S.units.list.map(u => `<li><span class="r">${esc(u.range)}</span> ${esc(u.title)}</li>`).join('')}</ol>
+      <p class="hint">${esc(S.units.why)} ${tg(S.units.mode === 'scenes' ? 'HT' : 'AI')}</p>
+      ${S.isNarr ? '' : '<p class="hint">Dramatic Art chỉ dùng cho văn tự sự; thể loại này đi theo cấu trúc riêng của nó (Phần 3, mục 2).</p>'}</div></div>`);
+  const b = panel('s12 c-gold lv p3', `${ph('VI.2 Bước 3 · Ý định của tác giả', DR)}
+    <div class="lv2"><div><h4>Bằng chứng trong bản văn</h4><table class="lvt p3ev"><tr><th>Bằng chứng</th><th>Câu</th><th>Nội dung</th></tr>
+      ${S.evidence.slice(0,10).map(e => `<tr><td><b>${esc(e.label)}</b></td><td class="r">${esc(e.refs.slice(0,4).join(', '))}</td><td>${esc(trunc(e.text, 26))}</td></tr>`).join('')}</table>
+      <p class="hint">Ranh giới cảnh, lời bình, từ lặp lại, cao trào và phần kết là bằng chứng cho ý định, không phải chính ý định (Phần 3, mục 3) ${tg('MS')}</p></div>
+    <div><h4>Tám câu hỏi bắt buộc</h4><ol class="p3q">${S.questions.map(q => `<li><b>${esc(q[0])}</b> ${esc(q[1])}</li>`).join('')}</ol></div></div>
+    <h4>Ba cấp độ ý nghĩa</h4><table class="lvt p3lv"><tr><th>Cấp độ</th><th>Trong phân đoạn này</th><th>Chisholm ${tg('HT')}</th></tr>
+      <tr><td><b>Historical Meaning</b><div class="v">ý nghĩa lịch sử</div></td><td>${esc(S.levels.hist)}</td><td>Contextualization</td></tr>
+      <tr><td><b>Authorial Message</b><div class="v">sứ điệp của tác giả</div></td><td>${esc(S.levels.auth)}</td><td>Decontextualization</td></tr>
+      <tr><td><b>Contemporary Application</b><div class="v">áp dụng hôm nay</div></td><td>${esc(S.levels.app)}</td><td>Recontextualization</td></tr></table>`);
+  const c = panel('s12 c-red lv p3', `${ph('VI.3 Bước 4–5 · Đề tài (3–5 đề xuất) và Big Idea', DR)}
+    <table class="lvt p3th"><tr><th></th><th>Chủ đề</th><th>Căn cứ Kinh Thánh</th><th>Liên hệ với ý định tác giả</th><th>Phù hợp thể loại</th><th>Vì sao phản ánh đúng thông điệp</th></tr>
+    ${S.cands.map((t,i) => `<tr class="${i===0?'top':''}"><td class="n">${i===0?'★':i+1}</td><td><b>${esc(t.title)}</b></td><td>câu ${esc(t.basis.join(', '))}</td><td>${esc(t.link)}</td><td>${esc(t.fit)}</td><td>${esc(t.why)}${t.note?` <i>${esc(t.note)}</i>`:''}</td></tr>`).join('')}</table>
+    <div class="p3pick"><i>Đề tài được chọn</i><b>${esc(S.chosen.title.toUpperCase())}</b><p>${esc(S.chosenWhy)} ${tg('AI')}</p></div>
+    <div class="p3big"><div><i>Big Idea · dạng giải kinh</i>${esc(S.bigIdea.exe)}</div><div><i>Big Idea · dạng giảng</i>${esc(S.bigIdea.hom)}</div></div>
+    <p class="hint">Hai dạng của cùng một ý: dạng giải kinh dùng thì quá khứ, tên nhân vật và hoàn cảnh; dạng giảng nói thành chân lý cho hôm nay (phỏng theo Taylor, ví dụ Đa-ni-ên 7) ${tg('HT')}. Phần đáp ứng lấy từ: ${esc(S.bigIdea.respSrc)}.</p>`);
+  const d = panel('s12 c-teal lv p3', `${ph('VI.4 Bước 6–7 · Dàn bài theo cấu trúc bản văn', DR)}
+    <p class="hint" style="margin-bottom:1mm">${esc(S.countWhy)}</p>
+    <div class="p3pts">${S.points.map((p,i) => `<div class="p3pt"><div class="h"><span class="n">${['I','II','III','IV','V'][i]}.</span> <b>${esc(p.title)}</b> <span class="r">(${esc(p.range)})</span>${p.alt?` <span class="alt">· ${esc(p.alt)}</span>`:''}</div>
+      <dl><dt>Giải thích trong ngữ cảnh</dt><dd>${esc(p.meaning)}</dd><dt>Căn cứ văn chương</dt><dd>${esc(p.basis)}</dd><dt>Chân lý thần học</dt><dd>${esc(p.truth)}</dd><dt>Liên hệ với Big Idea</dt><dd>${esc(p.link)}</dd><dt>Áp dụng hôm nay</dt><dd>${esc(p.apply)}</dd></dl></div>`).join('')}</div>
+    <div class="p3al"><i>Bước 7 · Tiêu đề và điệp âm (tùy chọn, sau cùng)</i> ${esc(S.allit.note)}${S.allit.letter ? ` Tiêu đề điệp âm ghi sau dấu “·” ở mỗi ý.` : ''} ${tg('MS')}</div>`);
+  const DA = [['Ranh giới cảnh','Ứng viên cho phân đoạn của ý lớn','Mỗi cảnh là một ý lớn'],['Cao trào','Một bằng chứng về ý định tác giả','Cao trào là đề tài hoặc một ý riêng'],['Cảnh mở đầu, phần kết','Có thể chứa chủ đề thần học chính','Chỉ là “bối cảnh” phụ'],['Từ lặp lại, lời bình của người kể','Trọng lượng thần học lớn dù không căng thẳng','Bỏ qua vì không nằm trên đỉnh đường cong'],['Sáu giai đoạn','Giúp giải thích diễn tiến khi giảng','Sáu giai đoạn là sáu ý'],['(Thư tín, thơ ca)','Không áp dụng; dùng mạch lập luận hoặc cấu trúc thi ca','Vẽ đường cong kịch tính cho mọi thể loại']];
+  const e = panel('s12 c-plum lv p3', `${ph('VI.5 Dramatic Art và dàn bài · Bảng kiểm 10 câu', DR)}
+    <div class="lv2"><div><h4>Dramatic Art và dàn bài: liên hệ nhưng không trùng ${tg('MS')}</h4><table class="lvt p3da"><tr><th>Kết quả Dramatic Art</th><th>Có thể đóng góp cho bài giảng</th><th>Không được mặc định</th></tr>${DA.map(r => `<tr${!S.isNarr && r[0][0] !== '(' ? ' class="ind"' : ''}><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table></div>
+    <div><h4>Kiểm định dàn bài trước khi hoàn tất ${tg('MS')}</h4><ol class="p3chk">${S.checks.map(k => `<li class="s${k[1].s==='✓'?'ok':k[1].s==='!'?'no':'mn'}"><span>${k[1].s}</span><b>${esc(k[0])}</b> <i>${esc(k[1].t)}</i></li>`).join('')}</ol>
+      <p class="hint">Nếu một mục không đạt, sửa dàn bài, dù tiêu đề ban đầu hấp dẫn đến đâu.</p></div></div>
+    <p class="hint">Nhãn nguồn: ${Object.entries(TAGS).map(([k,v]) => `[${k}] ${v}`).join(' · ')}.</p>`);
+  return a + b + c + d + e;
 };
 })();
