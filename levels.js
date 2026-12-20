@@ -73,6 +73,98 @@ function inboundVotes(bi, v, ref){
   const X = window.XREF || {}; const k = `${bi}.${v.c||ref.c1}.${v.n}`;
   return String(X[k]||'').split('|').filter(Boolean).reduce((s,it)=>s+(+it.split('~')[1]||0),0);
 }
+/* ĐỈNH (CAO TRÀO) CÔ ĐỌNG 1–2 CÂU cho mọi thể loại (Mục sư yêu cầu 20/12/2026).
+   Mỗi câu được chấm theo tiêu chí riêng của thể loại; chọn câu cao nhất, chỉ thêm câu liền kề
+   khi câu ấy gần ngang điểm (≥ 85%). Không bao giờ quá 2 câu. */
+function peakVerses(map, verses, bi, ref){
+  if(!verses.length) return null;
+  const g = map.genre, en = BD.lang === 'en';
+  const lo = s => String(s||'').toLowerCase();
+  const B = s => new RegExp('(?:^|[^\\p{L}])(?:' + s + ')(?![\\p{L}])', 'iu');
+  const DIV = B('Đức Giê-hô-va|Đức Chúa Trời|Đức Chúa Jêsus|Chúa Jêsus|thiên sứ|Đức Thánh Linh|the LORD|God|Jesus|angel');
+  const DIVSPK = /(Đức Giê-hô-va|Đức Chúa Trời|Đức Chúa Jêsus|Chúa Jêsus|Ngài|thiên sứ)[^.;]{0,30}?(phán|mách|truyền|kêu|đáp|said|called)|(?:được|bị) Đức Chúa Trời|warned of God/;
+  const TURN = B('nầy|kìa|bèn|liền|thình lình|behold|immediately|suddenly');
+  const CONTR = /^[“"]?(nhưng|song|còn|dầu vậy|but|yet|nevertheless)\b/i;
+  const CONCL = B('vậy|vậy nên|cho nên|bởi đó|therefore|wherefore');
+  const EMO = B('mừng rỡ quá bội|sợ lắm|kinh hãi|khóc lớn|giận lắm|bối rối|exceeding|sore afraid|wept');
+  const RESOLVE = B('thờ lạy|sấp mình|sấp mặt|tin|vâng|giết|tha|chữa lành|được lành|sống lại|cứu|ban phước|worship|believed|fell down|healed|blessed');
+  const IMPV = /(^|[\s:;,“])(hãy|chớ|đừng|let us)\s/i;
+  const inb = v => inboundVotes(bi, v, ref);
+  const maxIn = Math.max(1, ...verses.map(inb));
+  const avgLen = verses.reduce((a,v)=>a+v.flat.length,0)/verses.length;
+  // văn tự sự: chỉ xét các câu trong cảnh cao trào
+  let pool = verses, scene = null, goal = null;
+  if(g === 'narrative' && Number.isInteger(map.climaxIndex) && map.scenes && map.scenes[map.climaxIndex]){
+    scene = map.scenes[map.climaxIndex]; const inS = verses.filter(v => BD._A.inRange(vref(v), scene.range)); if(inS.length) pool = inS;
+    const v0 = verses.slice(0,3).find(v => /(đặng|để|hầu cho|in order to|for to)\s/i.test(v.flat));
+    if(v0){ const m = v0.flat.match(/(?:đặng|để|hầu cho|in order to|for to)\s+(\S+(?:\s\S+)?)/i); if(m) goal = lo(m[1]).replace(/[,.;:!?”]/g,'').split(' ').slice(0, 2).join(' '); }
+  }
+  const crit = (v, i) => {
+    const t = v.flat, why = []; let s = 0;
+    const hit = (cond, w, label) => { if(cond){ s += w; why.push(label); } };
+    if(g === 'narrative'){
+      hit(goal && vref(v) !== vref(verses[0]) && lo(t).includes(goal) && !/(đặng|để)\s+\S*\s*$/.test(lo(t).split(goal)[0]), 3, en ? `fulfils the goal stated at the opening (“${goal}”)` : `làm trọn mục tiêu nêu ở phần mở đầu (“${goal}”)`);
+      hit(DIVSPK.test(t), 2.5, en ? 'God intervenes or speaks' : 'Đức Chúa Trời can thiệp hoặc phán');
+      hit(RESOLVE.test(t) || /(tức là Đức Chúa Trời của|Đức Chúa Trời của mẹ|nguyện rằng|vowed)/i.test(t), 2, en ? 'decisive action that settles the tension' : 'hành động quyết định tháo gỡ căng thẳng');
+      hit(TURN.test(t) || CONTR.test(t), 1.5, en ? 'turning-point marker' : 'dấu hiệu bước ngoặt (nầy/kìa, bèn, liền, nhưng)');
+      hit(EMO.test(t), 1.5, en ? 'the narrator names an intense emotion' : 'người kể nêu cảm xúc mạnh');
+      hit(t.length > avgLen * 1.25, 0.7, en ? 'narration slows down (more detail)' : 'nhịp kể chậm lại, nhiều chi tiết (Bar-Efrat tr. 149, 160–161)');
+      hit(DIV.test(t) || /Ngài/.test(t), 0.5, en ? 'the central figure is present' : 'nhân vật trung tâm có mặt');
+    } else if(g === 'poetry'){
+      const prev = verses[verses.indexOf(v)-1];
+      const second = /\b(Chúa|Ngài)\b.*\b(ở cùng tôi|ôi|thou|thee)\b|Chúa ở cùng|Chúa ôi|thou art with me/i.test(t) || (/(^|\s)Chúa(\s|,)/.test(t) && prev && /Ngài/.test(prev.flat) && !/Ngài/.test(t));
+      hit(second, 3, en ? 'shift of address (speaking about God → speaking to God)' : 'đổi ngôi: từ nói về Chúa sang nói với Chúa (Futato ch.1)');
+      hit(CONTR.test(t), 2, en ? 'contrast marks the turn of the poem' : 'từ tương phản đánh dấu chỗ chuyển của bài thơ');
+      hit(/(tin cậy|nương náu|ngợi khen|chẳng sợ|ở cùng|trust|refuge|praise|fear no)/i.test(t), 1.5, en ? 'confession of trust or praise' : 'lời xưng nhận tin cậy hoặc ngợi khen');
+      hit(Math.abs(i - (verses.length-1)/2) <= 0.6 && verses.length >= 5, 1, en ? 'centre of the poem' : 'nằm ở tâm bài thơ');
+    } else if(g === 'prophecy'){
+      hit(/(Đức Giê-hô-va phán|thus saith the LORD|saith the LORD)/i.test(t), 1, en ? 'messenger formula' : 'công thức sứ giả');
+      hit(CONCL.test(t) || /\b(ta sẽ|I will)\b/i.test(t), 2, en ? 'announcement (therefore / I will)' : 'lời tuyên án hoặc lời hứa (vậy nên / ta sẽ) (Smith ch.1)');
+      hit(/(vì tội lỗi|vì sự gian ác|chuộc|cứu|for our transgressions|redeem|save)/i.test(t), 2, en ? 'states the ground of judgment or salvation' : 'nêu lý do của phán xét hoặc cứu rỗi');
+      hit(/(trong ngày đó|in that day)/i.test(t), 1, en ? '“in that day”' : '“trong ngày đó”');
+    } else if(g === 'wisdom'){
+      hit(/(kính sợ Đức Giê-hô-va|fear of the LORD|fear the LORD)/i.test(t), 3, en ? 'the motto “fear of the LORD”' : 'khẩu hiệu “kính sợ Đức Giê-hô-va” (Curtis ch.1)');
+      hit(IMPV.test(t), 1.5, en ? 'central admonition' : 'lời khuyên chính');
+      hit(/(hết lòng|với cả lòng|with all thine heart)/i.test(t), 1.5, en ? 'whole-hearted demand' : 'đòi hỏi trọn lòng');
+      hit(/(vì|bởi vì|for)\s/i.test(t) && IMPV.test(t), 1, en ? 'admonition with motive clause' : 'lời khuyên kèm lý do');
+    } else if(g === 'law'){
+      hit(/(ta là (?:Đức )?Giê-hô-va|I am the LORD)/i.test(t), 3, en ? 'covenant formula “I am the LORD”' : 'công thức giao ước “Ta là Đức Giê-hô-va”');
+      hit(/(đã rút|đã đem|ra khỏi xứ|brought thee out)/i.test(t), 2, en ? 'grounds the law in God’s act of redemption' : 'đặt luật trên nền việc cứu chuộc của Đức Chúa Trời');
+      hit(/(hết lòng|yêu mến|kính sợ|thánh|love|holy)/i.test(t), 1, en ? 'heart of the covenant demand' : 'cốt lõi của đòi hỏi giao ước');
+    } else if(g === 'epistle' || g === 'discourse'){
+      hit(CONCL.test(t), 2, en ? 'conclusion of the argument' : 'kết luận của lập luận (vậy, cho nên)');
+      hit(/(để tỏ ra|hầu cho|để cho|in order that|that he might)/i.test(t), 1.5, en ? 'states the purpose of God’s act' : 'nêu mục đích việc Đức Chúa Trời làm');
+      hit(DIV.test(t) && /(xưng|ban|bày tỏ|làm cho|justif|gave|declare)/i.test(t), 1.5, en ? 'God is the subject of the main verb' : 'Đức Chúa Trời là chủ thể của động từ chính');
+      hit(g === 'law' && /(ta là (?:Đức )?Giê-hô-va|I am the LORD)/i.test(t), 3, en ? 'covenant formula “I am the LORD”' : 'công thức giao ước “Ta là Đức Giê-hô-va”');
+      hit(g === 'discourse' && /(quả thật|verily)/i.test(t), 2, en ? 'solemn “truly I say”' : 'lời trịnh trọng “quả thật”');
+      hit(IMPV.test(t) && g !== 'law', 1, en ? 'main exhortation' : 'lời khuyên chính');
+    } else if(g === 'apocalyptic'){
+      hit(/(đáng|đã thắng|worthy|prevailed|overcome)/i.test(t), 3, en ? 'heavenly declaration of victory or worthiness' : 'lời tuyên bố trên trời về sự xứng đáng hay chiến thắng (Pate)');
+      hit(/(ngợi khen|thờ lạy|vinh hiển|quyền phép|praise|worship|glory)/i.test(t), 1.5, en ? 'climactic worship' : 'cao điểm thờ phượng');
+      hit(/(nghĩa là|ấy là|tức là|this is|are the)/i.test(t), 1.5, en ? 'interpretation given' : 'lời giải nghĩa khải tượng (Taylor ch.3)');
+    }
+    const ib = inb(v); hit(ib > 0 && ib >= maxIn * .6, 1.5 * ib / maxIn, en ? 'often cited elsewhere in Scripture' : 'được phần khác của Kinh Thánh tham chiếu nhiều');
+    return { v, s, why };
+  };
+  let sc = pool.map((v, i) => crit(v, verses.indexOf(v)));
+  let outside = false;
+  if(scene && pool !== verses){ const S0 = map.scenes[0], SL = map.scenes[map.scenes.length-1]; const mid = v => !BD._A.inRange(vref(v), S0.range) && !BD._A.inRange(vref(v), SL.range);
+      const all = verses.map((v, i) => crit(v, i)); const best = all.slice().sort((a,b) => b.s - a.s)[0]; const inTop = Math.max(...sc.map(x => x.s));
+    const midBest = all.filter(x => mid(x.v)).sort((a,b) => b.s - a.s)[0];
+    if(midBest && !pool.includes(midBest.v) && midBest.s >= 3.5 && midBest.s >= inTop * 1.3){ sc = all.filter(x => mid(x.v)); pool = sc.map(x => x.v); outside = true; }
+    if(false && best && !pool.includes(best.v) && best.s >= 3.5 && best.s >= inTop * 1.3){ sc = all; pool = verses; outside = true; } }
+  const top = sc.slice().sort((a,b) => b.s - a.s || pool.indexOf(a.v) - pool.indexOf(b.v))[0];
+  if(!top) return null;
+  const k = sc.indexOf(top); const nb = [sc[k-1], sc[k+1]].filter(Boolean).sort((a,b) => b.s - a.s)[0];
+  const pick = nb && top.s > 0 && nb.s >= top.s * .85 ? [top, nb].sort((a,b) => pool.indexOf(a.v) - pool.indexOf(b.v)) : [top];
+  const r = pick.length === 1 ? vref(pick[0].v) : BD.vrange(pick[0].v, pick[1].v);
+  const LAB = en ? { narrative:'Climax', poetry:'Turning point of the poem', prophecy:'Peak of the oracle', wisdom:'Key saying', epistle:'Thesis / peak of the argument', discourse:'Key saying of the discourse', law:'Summary of the law', apocalyptic:'Peak of the vision' }
+    : { narrative:'Cao trào', poetry:'Điểm chuyển (đỉnh) của bài thơ', prophecy:'Đỉnh của lời sấm', wisdom:'Câu khôn ngoan then chốt', epistle:'Luận đề, đỉnh của lập luận', discourse:'Câu then chốt của bài giảng', law:'Câu tóm lược điều luật', apocalyptic:'Đỉnh của khải tượng' };
+  const why = uniq(pick.flatMap(p => p.why));
+  if(outside) why.push(en ? 'lies outside the scene marked highest on the tension curve: check the curve' : 'nằm ngoài cảnh được đường cong đánh dấu cao nhất; Mục sư kiểm lại đường cong');
+  return { range: r, label: LAB[g] || LAB.narrative, outside, text: pick.map(p => p.v.flat).join(' '), why: why.length ? why : [en ? 'highest overall weight in the passage' : 'tổng trọng số cao nhất trong phân đoạn'], scene: scene ? scene.range : '', sceneN: scene ? map.climaxIndex + 1 : 0,
+    rows: sc.slice().sort((a,b) => b.s - a.s).slice(0, 4).map(x => ({ ref: vref(x.v), score: Math.round(x.s*10)/10, why: x.why })) };
+}
 function topXrefs(bi, vs, ref, n){
   const X = window.XREF || {}; const all = [];
   vs.forEach(v => String(X[`${bi}.${v.c||ref.c1}.${v.n}`]||'').split('|').filter(Boolean).forEach(it => { const [tgt, votes] = it.split('~'); const [b,c,vv] = tgt.split('-')[0].split('.').map(Number); if(b===bi && Math.abs(c-(v.c||ref.c1))<1) return; all.push({ b, c, v: vv, votes:+votes||0, from: vref(v) }); }));
@@ -139,10 +231,10 @@ BD.buildLevels = function(map, ref, verses, chars){
   const themes = (ts.length ? ts : themeScores(bi, verses, ref)).slice(0,3).map(x => ({ idx:x.i, name:x.t.name, refs:x.refs, ot:x.t.ot, nt:x.t.nt, dev:x.t.dev, truth:x.t.truth }));
   const mainT = (BD.BT_THEMES||[])[themes[0] ? themes[0].idx : 0];
   // II.5 đỉnh điểm
-  let climax = null;
-  if(Number.isInteger(map.climaxIndex) && map.scenes && map.scenes[map.climaxIndex]){ const sc = map.scenes[map.climaxIndex]; climax = { range: sc.range, why: BD.lang==='en' ? 'highest tension in the plot curve' : 'điểm căng thẳng cao nhất trên đường cốt truyện' }; }
   const keyV = verses.map(v => ({ v, s: inboundVotes(bi, v, ref) })).sort((a,b)=>b.s-a.s)[0];
-  if(!climax && keyV){ const u = U.find(u => u.vs.includes(keyV.v)); climax = { range: u ? u.range : vref(keyV.v), why: 'chứa câu được các phần khác của Kinh Thánh tham chiếu đến nhiều nhất' }; }
+  const pk = (()=>{ try { return peakVerses(map, verses, bi, ref); } catch(e){ console.error('peak', e); return null; } })();
+  map.peak = pk;
+  const climax = pk ? { range: pk.range, label: pk.label, why: pk.why.join('; '), scene: pk.scene, sceneN: pk.sceneN, text: pk.text, rows: pk.rows } : null;
   const keyVerse = keyV && keyV.s > 0 ? { ref: vref(keyV.v), text: keyV.v.flat } : (map.theology && map.theology.principle && /Câu then chốt/.test(map.theology.principle) ? null : { ref: vref(verses[0]), text: verses[0].flat });
   // II.1 giải kinh từng nhóm câu
   const wsBy = {}; (map.wordStudy||[]).forEach(w => (w.inPassage||[]).forEach(r => (wsBy[r] = wsBy[r] || []).push(w)));
@@ -259,10 +351,10 @@ function lvIntent(L){
     ${L.intent.book?`<p><b>Mục đích của sách:</b> ${esc(L.intent.book)}</p>`:''}<p><b>Đoạn này:</b> ${esc(L.intent.passage)}</p>${L.keyVerse?`<div class="lvkey">“${esc(L.keyVerse.text)}” <b>${esc(L.keyVerse.ref)}</b></div>`:''}<p><b>Lẽ thật được bày tỏ:</b> ${esc(L.intent.truth)}</p>`);
 }
 function lvFlow(L){
-  const cl = L.climax ? L.climax.range : '';
+  const P = L.climax; const inU = f => P && P.range && P.range.split('-')[0] && BD._A.inRange(P.range.split('-')[0], f.range);
   return panel('s12 c-green lv', `${ph('II.5 Tổng hợp dòng tư tưởng và đỉnh điểm')}
-    <div class="lvflow">${L.flow.map(f=>`<div class="${f.range===cl?'top':''}"><span class="r">${esc(f.range)}</span>${esc(f.text)}${f.range===cl?'<em>Đỉnh điểm</em>':''}</div>`).join('<span class="ar">›</span>')}</div>
-    ${L.climax?`<p class="hint" style="margin-top:1mm">Đỉnh điểm ở câu ${esc(L.climax.range)}: ${esc(L.climax.why)}.</p>`:''}`);
+    <div class="lvflow">${L.flow.map(f=>`<div class="${inU(f)?'top':''}"><span class="r">${esc(f.range)}</span>${esc(f.text)}${inU(f)?`<em>Đỉnh: câu ${esc(P.range)}</em>`:''}</div>`).join('<span class="ar">›</span>')}</div>
+    ${P?`<div class="pkbox"><i>★ ${esc(P.label)} · câu ${esc(P.range)}</i>“${esc(P.text.length > 240 ? P.text.slice(0,240).replace(/\s+\S*$/,'') + '…' : P.text)}”<div class="w">Tiêu chí đạt: ${esc(P.why)}. Đỉnh được giữ cô đọng trong 1–2 câu.</div></div>`:''}`);
 }
 function lvBT(L){
   return panel('s12 c-navy lv', `${ph('III. Thần học Kinh Thánh: các chủ đề chính', 'theo dòng lịch sử cứu chuộc')}

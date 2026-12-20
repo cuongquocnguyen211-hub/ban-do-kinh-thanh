@@ -231,7 +231,7 @@ function gatherEvidence(map, verses, ctx){
   if(narr){ const v0 = verses.slice(0,3).find(v => PUR.test(v.flat)); if(v0) add('purpose', 'Mục đích nêu ở phần mở đầu', vr(v0), v0.flat.slice(v0.flat.search(PUR)), 1.5); }
   else verses.filter(v => /(hầu cho|để tỏ ra|để cho|in order that)/i.test(v.flat)).slice(0,2).forEach(v => add('purpose', 'Mệnh đề mục đích', vr(v), v.flat, 1.5));
   (map.flow||[]).filter(f => /Kết luận|Conclusion/.test(f.move||'')).slice(0,2).forEach(f => add('conclusion', 'Kết luận của lập luận (“vậy”)', f.ref, f.text, 2));
-  if(narr && map.scenes && map.climaxIndex >= 0 && map.scenes[map.climaxIndex]){ const s = map.scenes[map.climaxIndex]; add('climax', 'Cao trào (chỉ là một bằng chứng)', s.range, `${s.event} ${map.climaxWhy||''}`, 1.5); }
+  if(map.peak) add('climax', `${map.peak.label} (chỉ là một bằng chứng)`, map.peak.range, map.peak.text, 1.5);
   if(narr && verses.length >= 4){ add('edge', 'Cảnh mở đầu', vr(verses[0]), verses[0].flat, 1); add('edge', 'Phần kết', vr(verses[verses.length-1]), verses[verses.length-1].flat, 1); }
   if(map.psalmType) add('form', 'Loại thánh thi', [], `${map.psalmType}. ${map.psalmBasis||''}`, 1.5);
   const im = (map.imagery||[]).slice(0,4); if(im.length >= 2) add('image', 'Hình ảnh chủ đạo', uniq(im.map(i => i.ref)), im.map(i => `${i.image}: ${i.meaning}`).join('; '), 1.5);

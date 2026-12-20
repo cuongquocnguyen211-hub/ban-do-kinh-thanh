@@ -71,7 +71,9 @@ function plotPanel(m){
   </svg>`;
   const cols = n<=7 ? n : Math.ceil(n/2);
   const cards = `<div class="scn" style="grid-template-columns:repeat(${cols},1fr);margin-top:1.4mm">${S.map((s,i)=>`<div class="card ${i===ci?'top':''}"><div class="h"><span class="n">${s.n||i+1}</span><span class="vv">${esc(s.range)}</span></div><div class="t">${esc(s.title)}</div>${m.sceneMethod?`<div class="fn">${esc(s.func||'')}${s.level?` · ${esc(s.level)}`:''}</div>`:esc(s.event||'')}${has(s.characters)?`<div class="meta">👤 ${esc(s.characters.join(', '))}</div>`:''}${s.place?`<div class="meta">📍 ${esc(s.place)}</div>`:''}${s.emotion?`<div class="emo">${esc(s.emotion)}</div>`:''}</div>`).join('')}</div>`;
-  const s7note = m.sceneMethod ? `<p class="note" style="margin-top:.8mm">${m.climaxWhy?`<b>Cao trào (cảnh ${ci+1}):</b> ${esc(m.climaxWhy)}. `:''}${esc((m.sceneNotes||[]).slice(0,2).join(' '))}</p>` : '';
+  const pk = m.peak;
+  const pkBox = pk ? `<div class="pkbox"><i>★ ${esc(pk.label)} cô đọng · câu ${esc(pk.range)}</i>“${esc(pk.text.length > 260 ? pk.text.slice(0,260).replace(/\s+\S*$/,'') + '…' : pk.text)}”<div class="w">Tiêu chí đạt: ${esc(pk.why.join('; '))}.${pk.sceneN ? (pk.outside ? '' : ` Đường cong cho thấy cảnh ${pk.sceneN} (${esc(pk.scene)}) là cảnh cao trào; câu này là đỉnh trong cảnh ấy.`) : ''}</div></div>` : '';
+  const s7note = m.sceneMethod ? `${pkBox}<p class="note" style="margin-top:.8mm">${m.climaxWhy?`<b>Cảnh cao trào (cảnh ${ci+1}):</b> ${esc(m.climaxWhy)}. `:''}${esc((m.sceneNotes||[]).slice(0,2).join(' '))}</p>` : pkBox;
   return panel('s12 c-red', `${ph(m.sceneMethod?'Dramatic Art: cảnh và đường cong diễn tiến':(m.plotMode==='pattern'?'Đường tiến triển (không có xung đột)':'Đường cốt truyện và hành trình cảm xúc'), m.sceneMethod?`${n} cảnh · chia theo 7 dấu hiệu, rồi mới vẽ đường cong`:`${n} ${m.plotMode==='pattern'?'đơn vị':'cảnh'} theo thứ tự bản văn`)}${auto(m)}${svg}${cards}${s7note}`);
 }
 
