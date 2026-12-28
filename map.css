@@ -382,3 +382,23 @@ ol.dm li{margin-bottom:.3mm}
 .pkbox{margin-top:1mm;border-left:1.2mm solid var(--gold);background:var(--gold-t);border-radius:1.2mm;padding:1mm 1.8mm;font-family:Lora,serif;font-size:7.4pt;line-height:1.35}
 .pkbox i{display:block;font-family:'Be Vietnam Pro',sans-serif;font-style:normal;font-weight:800;color:#8a6a2a;font-size:6pt;text-transform:uppercase;letter-spacing:.05em}
 .pkbox .w{font-family:'Be Vietnam Pro',sans-serif;font-size:6pt;color:var(--mute);margin-top:.4mm}
+/* v20: công thức giải kinh chuyên biệt theo thể loại */
+.fmhead{display:flex;gap:3mm;align-items:center;margin:.4mm 0 1.2mm}
+.fmbox{display:flex;align-items:center;gap:1mm;border:.5mm solid var(--navy);border-radius:1.2mm;padding:.8mm 2mm;background:#fff}
+.fmbox b{font:800 11pt/1 Lora,serif;color:var(--navy)}
+.fmbox span{color:var(--gold);font-weight:800;font-size:9pt}
+.fmfocus{font-size:7pt;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.04em}
+.fmcount{font-size:6.2pt;color:var(--mute);margin-top:.4mm}
+.fmt{width:100%;border-collapse:collapse;font-size:6.5pt}
+.fmt th{background:var(--navy);color:#fff;text-align:left;padding:.6mm 1mm;font-size:6.1pt}
+.fmt td{border-bottom:.2mm solid var(--line);padding:.7mm 1mm;vertical-align:top}
+.fmt td.k{font:800 12pt/1 Lora,serif;color:var(--gold);width:8mm;text-align:center}
+.fmt td.n{width:24mm}.fmt td.n b{display:block;color:var(--navy)}.fmt td.n i{font-size:5.8pt;color:var(--mute)}
+.fmt td.qq{width:42mm;font-style:italic;color:#3a3a3a}
+.fmt tr.hi td{background:var(--gold-t)}
+.fmt tr.na td{color:var(--mute)}
+.fmn{font-size:5.8pt;color:var(--mute);margin-top:.3mm}
+.fms{font-size:5.6pt;color:var(--navy2);margin-top:.3mm}
+.fmx2,.fmrule,.fmnote{font-size:6.3pt;margin:1mm 0 0;line-height:1.35}
+.fmrule{border-left:.8mm solid var(--gold);padding-left:1.5mm}
+.fmnote{border-left:.8mm solid var(--navy);padding-left:1.5mm;color:#333}

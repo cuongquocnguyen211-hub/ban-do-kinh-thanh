@@ -132,7 +132,7 @@ const GP = {
    markers:'Đổi nơi chốn, thời gian, người tham gia; công thức “có chép” / “để được ứng nghiệm”; lời tuyên bố của Chúa Jêsus; khung bao.',
    roles:'Nhân vật là những kiểu đáp ứng trước Chúa Jêsus; lời Cựu Ước được trích cho biết ý nghĩa sự kiện.',
    interp:'Đọc trong mạch cả sách Phúc Âm; nhận ra điểm nhìn của Đức Chúa Trời qua lời người kể và lời Kinh Thánh được trích; Chúa Jêsus là trung tâm.',
-   src:'Powell, “Narrative Criticism”, Hearing the New Testament, tr. 239–255; Moloney, “Writing a Narrative Commentary on the Gospel of Mark”', tag:'HT' },
+   src:'Powell, “Narrative Criticism”, Hearing the New Testament, tr. 239–255; Moloney, “Writing a Narrative Commentary on the Gospel of Mark”; Carson, Moo, Morris, An Introduction to the New Testament, mục “The Gospels as Works of Literature”', tag:'HT' },
  parable: { name:'Dụ ngôn (ví dụ)', unit:'Một câu chuyện ngắn và bối cảnh kể', decide:'Điểm nhấn cuối, người nghe ban đầu',
    purpose:'Dùng một câu chuyện đời thường để người nghe nhìn lại mình trước nước Đức Chúa Trời.',
    how:'Câu chuyện ngắn, ít nhân vật, thường có điểm bất ngờ ở cuối; ý nghĩa gắn với người nghe ban đầu và câu hỏi đã gây ra dụ ngôn.',
@@ -188,7 +188,7 @@ const GP = {
    markers:'Từ nối logic, “vậy”, “hỡi anh em”, đổi từ trình bày sang mệnh lệnh.',
    roles:'Lập luận là xương sống; mệnh lệnh đứng trên nền giáo lý.',
    interp:'Theo dõi mạch lập luận; mệnh đề chính mang ý chính; đọc trong hoàn cảnh của hội thánh nhận thư.',
-   src:'Chưa có sách hướng dẫn về thư tín trong kho', tag:'TH' },
+   src:'Carson, Moo, Morris, An Introduction to the New Testament, mục “Paul’s Letters (and New Testament Letters Generally)” và mục “Purpose” của từng thư', tag:'HT' },
  law: { name:'Luật pháp', unit:'Điều luật, nhóm luật', decide:'Mục đích của luật trong giao ước',
    purpose:'Cho dân đã được cứu biết sống thánh khiết trong giao ước với Đức Chúa Trời.',
    how:'Luật tuyệt đối (“chớ”), luật có điều kiện (“nếu ai…”), lý do kèm theo.',
@@ -196,13 +196,14 @@ const GP = {
    markers:'“Ngươi chớ”, “nếu ai”, “ta là Đức Giê-hô-va”.',
    roles:'Lý do đi kèm điều luật cho biết mục đích.',
    interp:'Đọc luật trong giao ước và nhìn qua sự làm trọn của Đấng Christ; tìm nguyên tắc đằng sau điều luật.',
-   src:'Chưa có sách chuyên trong kho', tag:'CKC' }
+   src:'Berkhof, Systematic Theology, phần giao ước Si-nai (luật đạo đức, dân sự, nghi lễ); chưa có sách chuyên giải kinh luật pháp trong kho', tag:'TH' }
 };
 const genreKey = map => { const g = map.genre, st = String(map.subtype||''); if(/Ví dụ|parable/i.test(st)) return 'parable'; if(g==='narrative' && /Phúc Âm|Gospel/i.test(st)) return 'gospel'; return GP[g] ? g : 'narrative'; };
-const LOCK = new Set(['quote','aside','divine','climax','purpose','conclusion','command','edge','frame']);
-const PSRESP = { 'Ngợi khen':'ngợi khen Ngài vì Ngài là ai và đã làm gì', 'Than thở':'mang nỗi đau đến trước mặt Chúa và tiếp tục tin cậy Ngài', 'Cảm tạ':'cảm tạ Ngài trước mặt hội chúng', 'Tin cậy':'tin cậy Ngài giữa mọi hoàn cảnh', 'Vương giả':'tôn Đấng Christ là Vua', 'Khôn ngoan / Luật pháp':'chọn con đường của Lời Chúa', 'Si-ôn':'vui mừng vì Chúa ngự giữa dân Ngài' };
+const LOCK = new Set(['identity','quote','aside','divine','climax','purpose','conclusion','command','edge','frame']);
+const PSRESP = BD.PSRESP = { 'Ngợi khen':'ngợi khen Ngài vì Ngài là ai và đã làm gì', 'Than thở':'mang nỗi đau đến trước mặt Chúa và tiếp tục tin cậy Ngài', 'Cảm tạ':'cảm tạ Ngài trước mặt hội chúng', 'Tin cậy':'tin cậy Ngài giữa mọi hoàn cảnh', 'Vương giả':'tôn Đấng Christ là Vua', 'Khôn ngoan / Luật pháp':'chọn con đường của Lời Chúa', 'Si-ôn':'vui mừng vì Chúa ngự giữa dân Ngài' };
 const AFF = { law:[10], wisdom:[14] };
-const KPH = { genre:'chủ đề tiêu biểu của thể loại (Phần 3, mục 2)', quote:'lời Kinh Thánh được trích', aside:'lời bình của người kể', repeat:'từ lặp lại', divine:'lời và việc của Đức Chúa Trời', reaction:'cách các nhân vật đáp ứng', frame:'khung bao / điệp khúc', command:'mệnh lệnh', purpose:'mệnh đề mục đích', conclusion:'kết luận của lập luận', climax:'cao trào', edge:'cảnh mở đầu và phần kết', form:'loại thánh thi', image:'hình ảnh', book:'mục đích của cả sách' };
+const IDQ = /(là ai(?=[\s,?])|là Đấng nào|who is this|what manner of man|Con Đức Chúa Trời|Con của Đức Chúa Trời|Đấng Christ|Con Đức Chúa Trời hằng sống|Son of God|the Christ)/i;
+const KPH = { identity:'câu hỏi / lời xưng về thân vị Chúa Jêsus', genre:'chủ đề tiêu biểu của thể loại (Phần 3, mục 2)', quote:'lời Kinh Thánh được trích', aside:'lời bình của người kể', repeat:'từ lặp lại', divine:'lời và việc của Đức Chúa Trời', reaction:'cách các nhân vật đáp ứng', frame:'khung bao / điệp khúc', command:'mệnh lệnh', purpose:'mệnh đề mục đích', conclusion:'kết luận của lập luận', climax:'cao trào', edge:'cảnh mở đầu và phần kết', form:'loại thánh thi', image:'hình ảnh', book:'mục đích của cả sách' };
 
 /* ---------- 3. bằng chứng cho ý định tác giả ---------- */
 function gatherEvidence(map, verses, ctx){
@@ -219,8 +220,11 @@ function gatherEvidence(map, verses, ctx){
     return { k, n: hits.reduce((a,h)=>a+h.m.length,0), refs: hits.map(h => vr(h.v)), words: uniq(hits.flatMap(h => h.m)) }; })
     .filter(r => r.refs.length >= 2).sort((a,b) => b.n - a.n).slice(0,5);
   reps.forEach(r => add('repeat', 'Từ / ý lặp lại', r.refs, `“${r.words.slice(0,3).join('”, “')}” ×${r.n}`, Math.min(3, .8*r.refs.length)));
-  const DIV = /(Đức Chúa Trời|Đức Giê-hô-va|Đức Chúa Jêsus|Chúa Jêsus|thiên sứ|the LORD|God|Jesus)[^.;:]{0,40}?(phán|mách bảo|truyền|đáp|said|warned|commanded)|(?:được|bị) Đức Chúa Trời (mách|truyền|phán)|warned of God/;
-  verses.filter(v => DIV.test(v.flat)).slice(0,2).forEach(v => add('divine', 'Lời / hành động của Đức Chúa Trời', vr(v), v.flat, 2));
+  const gosp = /Phúc Âm|Gospel/i.test(String(map.subtype||''));
+  const DIV = gosp ? /(Đức Chúa Jêsus|Chúa Jêsus|Ngài|Jesus|\bhe\b)[^.;:]{0,40}?(phán|quở|truyền|đáp|rebuked|said|commanded)|(Đức Chúa Trời|thiên sứ|God)[^.;:]{0,40}?(phán|said)/ : /(Đức Chúa Trời|Đức Giê-hô-va|Đức Chúa Jêsus|Chúa Jêsus|thiên sứ|the LORD|God|Jesus)[^.;:]{0,40}?(phán|mách bảo|truyền|đáp|said|warned|commanded)|(?:được|bị) Đức Chúa Trời (mách|truyền|phán)|warned of God/;
+  verses.filter(v => DIV.test(v.flat)).slice(0,2).forEach(v => add('divine', gosp ? 'Lời / việc làm của Chúa Jêsus' : 'Lời / hành động của Đức Chúa Trời', vr(v), v.flat, 2));
+  // Phúc Âm: câu hỏi hoặc lời xưng về thân vị Chúa Jêsus (Carson–Moo–Morris, “The Gospels as Works of Literature”; Powell, “Narrative Criticism”)
+  if(gosp) verses.filter(v => IDQ.test(v.flat)).slice(0,2).forEach(v => add('identity', 'Câu hỏi / lời xưng về thân vị Chúa Jêsus', vr(v), v.flat, 3));
   const R = map.reactions||[];
   if(R.length >= 2) add('reaction', 'Phản ứng đối chiếu của các nhân vật', uniq(R.flatMap(r => r.refs)), R.map(r => `${r.who}: ${r.acts.slice(0,3).join(', ')}`).join('; '), 2.5);
   const st = map.structure||{};
@@ -277,7 +281,15 @@ function themeCands(map, verses, E, ctx, units, gk){
     out.push({ kind:'reaction', title: `${R.length === 2 ? 'Hai cách' : 'Những cách'} đáp ứng trước ${map.central}`, re, test, anchors, ...s,
       score: (s.base + 2*s.covU.length/units.length) * .9, note: 'Hệ số 0,9: ưu tiên điều bản văn bày tỏ về Đức Chúa Trời trước khi nói về con người (Chisholm, ch.5: Đức Chúa Trời bày tỏ gì về Ngài; con người nên đáp ứng thế nào).' });
   }
-  const STRONG = ['quote','aside','divine','conclusion','command','reaction','purpose'];
+  const idE = E.filter(e => e.kind === 'identity');
+  if(idE.length){
+    const DV = /(Đức Chúa Jêsus|Chúa Jêsus|Ngài)[^.;:]{0,40}?(phán|quở|chữa|rờ|truyền)|vâng lịnh|bèn dứt|yên lặng|được lành|rebuked|obey him/i;
+    const test = s => IDQ.test(s) || DV.test(s); const re = new RegExp(IDQ.source + '|' + DV.source, 'iu');
+    const anchors = verses.filter(v => test(v.flat)); const s = scoreBy(test);
+    if(anchors.length) out.push({ kind:'concept', k:'identity', title: 'Thân vị và thẩm quyền của Chúa Jêsus', re, test, anchors, ...s, score: s.base + 2*s.covU.length/units.length + .5,
+      note: 'Phúc Âm trình bày Chúa Jêsus là ai và Ngài đã làm gì (Carson–Moo–Morris, “The Gospels as Works of Literature”).' });
+  }
+  const STRONG = ['quote','aside','divine','conclusion','command','reaction','purpose','identity'];
   const keep = out.filter(o => o.kinds.some(k => k !== 'book' && k !== 'form') && (o.kind !== 'bt' || o.anchors.length >= 2 || o.aff || o.kinds.some(k => STRONG.includes(k))));
   keep.sort((a,b) => b.score - a.score);
   return keep.slice(0, 5);
@@ -361,8 +373,8 @@ BD.sermonIntent = function(map, verses, X){
     : (pos && posActs.length ? { text: `khi ${posActs.join(' và ')} như ${lcName(pos.who)} đã làm`, src: `cách ${lcName(pos.who)} đáp ứng trong câu chuyện (${pos.refs.slice(0,3).join(', ')})` }
     : (PSRESP[map.psalmType] ? { text: `khi ${PSRESP[map.psalmType]}`, src: `loại thánh thi “${map.psalmType}” (Futato, ch.4: Interpreting the Categories)` } : null));
   const btOf = c => c.kind === 'bt' ? c.t : c.kind === 'concept' ? null : (() => { let b = null, bn = 0; cands.concat([]).forEach(o => { if(o.kind !== 'bt') return; const n = c.anchors.filter(a => o.anchors.includes(a)).length; if(n > bn){ bn = n; b = o.t; } }); if(!b){ T.forEach(t => { const re = wordsRe(t.w.filter(w => !STOPW.has(w))); const n = c.anchors.filter(a => re.test(clean(a.flat))).length; if(n > bn){ bn = n; b = t; } }); } return b; })();
-  const anchorOf = c => { const pri = c.hitE.filter(e => ['quote','aside','divine','conclusion'].includes(e.kind)).flatMap(e => e.refs);
-    const sc = v => (pri.some(r => BD._A.inRange(vr(v), r)) ? 10 : 0) + (clean(v.flat).match(new RegExp(c.re.source,'giu'))||[]).length + (/Đức Giê-hô-va|Đức Chúa Trời|Đức Chúa Jêsus|Chúa Jêsus|the LORD|God/.test(v.flat) ? 2 : 0);
+  const anchorOf = c => { const pri = c.hitE.filter(e => ['quote','aside','divine','conclusion','identity'].includes(e.kind)).flatMap(e => e.refs);
+    const sc = v => (c.k === 'identity' && IDQ.test(v.flat) ? 20 : 0) + (pri.some(r => BD._A.inRange(vr(v), r)) ? 10 : 0) + (clean(v.flat).match(new RegExp(c.re.source,'giu'))||[]).length + (/Đức Giê-hô-va|Đức Chúa Trời|Đức Chúa Jêsus|Chúa Jêsus|the LORD|God/.test(v.flat) ? 2 : 0);
     const vs = c.anchors.map((v,i) => [v,i]).sort((a,b) => (sc(b[0]) - sc(a[0])) || (a[1] - b[1])).map(x => x[0]);
     const v = vs[0]; return v ? { ref: vr(v), text: shortClause(v.flat, new RegExp(c.re.source, 'iu')) } : null; };
   const fitOf = c => { const ph = uniq(c.kinds.map(k => KPH[k]).filter(Boolean)).slice(0,4).join(', ');
@@ -409,6 +421,7 @@ BD.sermonIntent = function(map, verses, X){
   const resp = textResp ? textResp.text : P[2];
   const r0 = resp.replace(/^khi\s+/,'');
   const hom = !chosen ? '' : !isC ? `${cap(P[0])} ${P[1]} ${resp}, ${P[3]}.`
+    : chosen.k === 'identity' && /\?|là ai/.test(chosen.anchor.text) ? `Câu hỏi “${chosen.anchor.text}” (${chosen.anchor.ref}) vẫn đặt ra cho người nghe hôm nay; phân đoạn trả lời bằng lời và việc của Chúa Jêsus${map.peak ? ` (${map.peak.range})` : ''}, vì vậy người nghe được kêu gọi ${r0}.`
     : (gk === 'poetry' ? `Hôm nay người tin vẫn có thể xưng nhận cùng tác giả: “${chosen.anchor.text}”; vì vậy hãy ${r0}.` : `“${chosen.anchor.text}” (${chosen.anchor.ref}) vẫn là lẽ thật hôm nay; vì vậy người nghe được kêu gọi ${r0}.`);
   const respSrc = textResp ? textResp.src : (chosen && chosen.bt ? `đáp ứng chung của chủ đề “${chosen.bt.name}” [AI], cần Mục sư kiểm chứng với bản văn` : 'đáp ứng chung [AI], cần Mục sư kiểm chứng với bản văn');
   // 3. ba cấp độ và tám câu hỏi

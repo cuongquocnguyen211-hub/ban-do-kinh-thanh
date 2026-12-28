@@ -82,7 +82,7 @@ function peakVerses(map, verses, bi, ref){
   const lo = s => String(s||'').toLowerCase();
   const B = s => new RegExp('(?:^|[^\\p{L}])(?:' + s + ')(?![\\p{L}])', 'iu');
   const DIV = B('Đức Giê-hô-va|Đức Chúa Trời|Đức Chúa Jêsus|Chúa Jêsus|thiên sứ|Đức Thánh Linh|the LORD|God|Jesus|angel');
-  const DIVSPK = /(Đức Giê-hô-va|Đức Chúa Trời|Đức Chúa Jêsus|Chúa Jêsus|Ngài|thiên sứ)[^.;]{0,30}?(phán|mách|truyền|kêu|đáp|said|called)|(?:được|bị) Đức Chúa Trời|warned of God/;
+  const DIVSPK = /(Đức Giê-hô-va|Đức Chúa Trời|Đức Chúa Jêsus|Chúa Jêsus|Ngài|thiên sứ)[^.;]{0,30}?(phán|mách|truyền|kêu|đáp|quở|said|called|rebuked)|(?:được|bị) Đức Chúa Trời|warned of God/;
   const TURN = B('nầy|kìa|bèn|liền|thình lình|behold|immediately|suddenly');
   const CONTR = /^[“"]?(nhưng|song|còn|dầu vậy|but|yet|nevertheless)\b/i;
   const CONCL = B('vậy|vậy nên|cho nên|bởi đó|therefore|wherefore');
@@ -93,10 +93,11 @@ function peakVerses(map, verses, bi, ref){
   const maxIn = Math.max(1, ...verses.map(inb));
   const avgLen = verses.reduce((a,v)=>a+v.flat.length,0)/verses.length;
   // văn tự sự: chỉ xét các câu trong cảnh cao trào
-  let pool = verses, scene = null, goal = null;
+  let pool = verses, scene = null, goal = null, testGoal = false;
   if(g === 'narrative' && Number.isInteger(map.climaxIndex) && map.scenes && map.scenes[map.climaxIndex]){
     scene = map.scenes[map.climaxIndex]; const inS = verses.filter(v => BD._A.inRange(vref(v), scene.range)); if(inS.length) pool = inS;
     const v0 = verses.slice(0,3).find(v => /(đặng|để|hầu cho|in order to|for to)\s/i.test(v.flat));
+    testGoal = /(^|[^\p{L}])(thử|tempt|prove)(?=[^\p{L}]|$)/iu.test(verses.slice(0,2).map(v=>v.flat).join(' '));
     if(v0){ const m = v0.flat.match(/(?:đặng|để|hầu cho|in order to|for to)\s+(\S+(?:\s\S+)?)/i); if(m) goal = lo(m[1]).replace(/[,.;:!?”]/g,'').split(' ').slice(0, 2).join(' '); }
   }
   const crit = (v, i) => {
@@ -104,7 +105,9 @@ function peakVerses(map, verses, bi, ref){
     const hit = (cond, w, label) => { if(cond){ s += w; why.push(label); } };
     if(g === 'narrative'){
       hit(goal && vref(v) !== vref(verses[0]) && lo(t).includes(goal) && !/(đặng|để)\s+\S*\s*$/.test(lo(t).split(goal)[0]), 3, en ? `fulfils the goal stated at the opening (“${goal}”)` : `làm trọn mục tiêu nêu ở phần mở đầu (“${goal}”)`);
+      hit(testGoal && /(bây giờ ta biết|ta biết rằng ngươi|now I know)/i.test(t), 3, en ? 'reveals the purpose of the opening test (“now I know”; Chisholm, Interpreting the Historical Books, on Gen 22:1, 12)' : 'bày tỏ mục đích của cuộc “thử” nêu ở đầu (“bây giờ ta biết”; Chisholm, Interpreting the Historical Books, bàn về Sáng 22:1, 12)');
       hit(DIVSPK.test(t), 2.5, en ? 'God intervenes or speaks' : 'Đức Chúa Trời can thiệp hoặc phán');
+      hit(/(bèn dứt|yên lặng|lặng như tờ|được lành|lành bịnh|liền sạch|ceased|great calm|was healed|made whole|was cleansed)/i.test(t), 2, en ? 'the situation is reversed (outcome shift)' : 'tình thế đổi chiều (kết quả đổi hướng)');
       hit(RESOLVE.test(t) || /(tức là Đức Chúa Trời của|Đức Chúa Trời của mẹ|nguyện rằng|vowed)/i.test(t), 2, en ? 'decisive action that settles the tension' : 'hành động quyết định tháo gỡ căng thẳng');
       hit(TURN.test(t) || CONTR.test(t), 1.5, en ? 'turning-point marker' : 'dấu hiệu bước ngoặt (nầy/kìa, bèn, liền, nhưng)');
       hit(EMO.test(t), 1.5, en ? 'the narrator names an intense emotion' : 'người kể nêu cảm xúc mạnh');
@@ -315,7 +318,9 @@ BD.buildLevels = function(map, ref, verses, chars){
   const sermon = { p3, passage: map.ref };
   const subs = pts.map(x => `${x.point.replace(/\.$/,'')} (${x.range}).`);
   while(subs.length < 2) subs.push(`${cap(main.result)} ${main.cond}.`);
-  return { units: U.map(u=>u.range), connectors, verbs, images: images.slice(0,8), sar, exegesis, hard, prophecy, symbols, intent, flow, climax, keyVerse, themes, loci, principles, main, subs: subs.slice(0,4), sermon };
+  const OUT = { units: U.map(u=>u.range), connectors, verbs, images: images.slice(0,8), sar, exegesis, hard, prophecy, symbols, intent, flow, climax, keyVerse, themes, loci, principles, main, subs: subs.slice(0,4), sermon };
+  if(BD.genreFormula){ try { OUT.formula = BD.genreFormula(map, verses, OUT, bi); } catch(e){ console.error('formula', e); } }
+  return OUT;
 };
 
 /* ---------------- VẼ ---------------- */
@@ -380,7 +385,7 @@ function lvPrinciples(L){
 }
 BD.levelBodies = function(m, need){
   const L = m.levels; if(!L) return null;
-  const p4 = need('I.4 Từ ngữ quan trọng', lvWords(L)) + need('I.5 Chủ thể · hành động · kết quả', lvSar(L)) + need('II.5 Dòng tư tưởng và đỉnh điểm', lvFlow(L)) + need('II.1 Giải kinh từng nhóm câu', lvExegesis(L)) + need('II.3 Vấn đề khó', lvHard(L));
+  const p4 = (L.formula && BD.formulaPanel ? need('Công thức giải kinh chuyên biệt', BD.formulaPanel(L.formula, ph, panel)) : '') + need('I.4 Từ ngữ quan trọng', lvWords(L)) + need('I.5 Chủ thể · hành động · kết quả', lvSar(L)) + need('II.5 Dòng tư tưởng và đỉnh điểm', lvFlow(L)) + need('II.1 Giải kinh từng nhóm câu', lvExegesis(L)) + need('II.3 Vấn đề khó', lvHard(L));
   const p5 = need('III. Thần học Kinh Thánh', lvBT(L)) + need('IV. Thần học hệ thống', lvST(L)) + need('V. Nguyên tắc', lvPrinciples(L)) + need('VI. Bài giảng theo ý định tác giả', BD.p3Panels ? BD.p3Panels(L.sermon.p3, ph, panel) : '');
   return [p4, p5];
 };

@@ -327,7 +327,7 @@ BD.scenes7 = function(verses, chars, ref){
     const casts = {}; fs.forEach(f => f.acts.forEach(x => { casts[x.key] = casts[x.key] || { key: x.key, display: x.display, kind: x.kind, n: 0 }; casts[x.key].n++; if(x.display.length > casts[x.key].display.length) casts[x.key].display = x.display; }));
     fs.forEach(f => { if(f.agent && !casts[f.agent]) casts[f.agent] = { key: f.agent, display: f.agentDisp || f.agent, kind: 'implied', n: 1 }; });
     const ag = {}; fs.forEach(f => { if(f.agent) ag[f.agent] = (ag[f.agent]||0) + (f.implicit ? .6 : 1); });
-    const agent = Object.keys(ag).sort((x,y)=>ag[y]-ag[x])[0] || '';
+    const agent = Object.keys(ag).sort((x,y)=>(ag[y]-ag[x]) || ((y===centralKey)-(x===centralKey)))[0] || '';
     const agentDisp = (casts[agent] && casts[agent].display) || agent;
     const people = Object.values(casts).filter(c => c.kind !== 'group').map(c => c.display);
     const groups = Object.values(casts).filter(c => c.kind === 'group').map(c => c.display);
@@ -368,18 +368,27 @@ BD.scenes7 = function(verses, chars, ref){
     return uniq(m.join(' ').split(/\s+/).map(w => w.replace(/[^\p{L}-]/gu, '')).filter(w => w.length > 2 && !STOPG.test(w)));
   })();
   let ci = 0, why = '';
+  // mục tiêu “thử” (Sáng 22:1): ý định của cuộc thử được bày tỏ khi Đức Chúa Trời phán “bây giờ ta biết” (Chisholm, Interpreting the Historical Books, bàn về Sáng 22:1, 12; Bar-Efrat tr. 55: lời Đức Chúa Trời nhận định nhân vật có giá trị tuyệt đối)
+  const testGoal = /(^|[^\p{L}])(thử|tempt|prove)(?=[^\p{L}]|$)/iu.test(low(scenes[0].fs.map(f => f.t).join(' ')));
+  const TESTOK = /(bây giờ ta biết|ta biết rằng ngươi|now I know)/i;
+  // điểm chuyển (D.A.M.: Turning Point / Outcome shift): Đức Chúa Trời hoặc Chúa Jêsus hành động và tình thế đổi chiều
+  const OUTC = /(bèn dứt|yên lặng|lặng như tờ|được lành|lành bịnh|liền sạch|ceased|great calm|was healed|made whole|was cleansed)/i;
   if(n >= 3){
     let best = -1;
-    for(let k = 1; k < n - 1; k++){
+    const lastOK = scenes[n-1].b - scenes[n-1].a + 1 >= 3 && (n <= 3 || scenes[n-1].fs.some(f => OUTC.test(f.t)));
+    for(let k = 1; k < (lastOK ? n : n - 1); k++){
       const sc = scenes[k], nt = low(noPurpose(sc.narr));
       const echo = goalWords.filter(w => new RegExp(`(^|[^\\p{L}])${w}(?=[^\\p{L}]|$)`, 'iu').test(nt));
-      const div = sc.fs.some(f => f.acts.some(a => a.kind === 'divine') && (f.speaks || /phán|hiện|nói|said|spake/.test(low(f.x.narr))));
-      const v = sc.intensity + (echo.length ? 3 + echo.length * .5 : 0) + (div ? 1.5 : 0) + k * .05;
-      sc._cl = { echo, div, v };
+      if(testGoal && sc.fs.some(f => TESTOK.test(f.t))) echo.push(en ? 'now I know' : 'bây giờ ta biết');
+      const div = sc.fs.some(f => f.acts.some(a => a.kind === 'divine') && (f.speaks || /phán|hiện|nói|quở|said|spake|rebuked/.test(low(f.x.narr))));
+      const turn = sc.fs.some(f => OUTC.test(f.t) && (f.acts.some(a => a.kind === 'divine') || (f.agent && f.agent === centralKey) || /(^|\s)(ngài|he)(\s|,)/i.test(f.x.narr)));
+      const v = sc.intensity + (echo.length ? 3 + echo.length * .5 : 0) + (div ? 1.5 : 0) + (turn ? 2.5 : 0) + k * .05 - (k === n - 1 ? .5 : 0);
+      sc._cl = { echo, div, turn, v };
       if(v > best){ best = v; ci = k; }
     }
     const c = scenes[ci]._cl;
     why = c.echo.length ? (en ? `the goal stated at the opening (“${c.echo.slice(0,3).join(' ')}”) is reached here in the narration` : `mục tiêu nêu ở cảnh mở đầu (“${c.echo.slice(0,3).join(' ')}”) được thực hiện ngay trong lời kể của cảnh này`)
+      : c.turn ? (en ? 'God / Jesus acts and the situation is reversed (turning point, outcome shift)' : 'Đức Chúa Trời / Chúa Jêsus hành động và tình thế đổi chiều (điểm chuyển, kết quả đổi hướng)')
       : c.div ? (en ? 'God speaks or intervenes; the tension turns here' : 'Đức Chúa Trời phán hoặc can thiệp; căng thẳng đổi chiều tại đây')
       : (en ? 'densest markers of tension (behold, emotion, decisive action)' : 'dấu hiệu căng thẳng dày nhất (“kìa/nầy”, cảm xúc, hành động quyết định)');
   } else ci = n - 1;

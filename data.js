@@ -274,11 +274,13 @@ BD.BASIS = {
     ['Bối cảnh lịch sử, phân tích thần học, truyền đạt', 'Pate ch. “Interpreting Biblical Apocalyptic Literature” (Historical Background, Theological Analysis) và “Communicating a Passage in Revelation”']
   ],
   epistle: [
-    ['Mạch lập luận theo từ nối; mệnh đề chính và phụ', 'Phân tích ngữ pháp (sentence diagram) trên bản văn; dự án chưa có sách chuyên về thư tín, nên phần này chỉ dựa vào cấu trúc câu của chính bản văn'],
+    ['Thư Tân Ước như thư cổ đại; hoàn cảnh và mục đích của từng thư', 'Carson, Moo, Morris, An Introduction to the New Testament, mục “Paul’s Letters (and New Testament Letters Generally)” và mục “Purpose” của từng thư'],
+    ['Mạch lập luận theo từ nối; mệnh đề chính và phụ', 'Phân tích ngữ pháp (sentence diagram) trên bản văn; dự án chưa có sách chuyên giải kinh thư tín, nên phần này dựa vào cấu trúc câu của chính bản văn'],
     ['Ngữ pháp nguyên ngữ', 'Biblical Hebrew Syntax (tài liệu dự án) cho Cựu Ước; từ điển Abbott-Smith (STEP Bible) cho Tân Ước']
   ],
   law: [
     ['Luật tuyệt đối và luật tình huống', 'Phân loại hình thức trên chính bản văn (“chớ/phải” và “nếu…”); dự án chưa có sách chuyên về luật pháp'],
+    ['Luật đạo đức, dân sự, nghi lễ trong giao ước Si-nai', 'Berkhof, Systematic Theology, phần các thời kỳ của giao ước ân điển (giao ước Si-nai)'],
     ['Bối cảnh văn hóa', 'IVP Bible Background Commentary: Old Testament (tài liệu dự án, chỉ trích dẫn tên)']
   ]
 };
