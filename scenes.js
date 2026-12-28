@@ -419,6 +419,12 @@ BD.scenes7 = function(verses, chars, ref){
     else fn = en ? 'Resolution' : 'Giải quyết';
     s.func = fn;
   });
+  // ký hiệu công thức tường thuật của Mục sư (28/12/2026): S → C → T → K → R → M (M = sứ điệp, rút ra sau, không phải một cảnh)
+  const PROB = /(thử|hãy bắt|hãy dâng|giết|son sẻ|chẳng có con|đói kém|bão|gần đầy nước|bối rối|ghen|tìm giết|tempt|storm|barren|troubled)/i;
+  const c0 = n > 1 && ci > 0 && scenes[0].fs.some(f => PROB.test(f.t));
+  scenes.forEach((s, k) => {
+    s.sym = n === 1 ? 'K' : k === 0 ? (c0 ? 'S·C' : 'S') : k === ci ? 'K' : k > ci ? 'R' : (k === 1 && !c0 ? 'C' : 'T');
+  });
   // --- phản ứng của các nhóm nhân vật (Powell: nhân vật được nhận biết qua hành động và lời nói)
   const reac = {};
   scenes.forEach(s => s.fs.forEach(f => { if(!f.agent || f.agent === centralKey || f.x.inSpeech) return;

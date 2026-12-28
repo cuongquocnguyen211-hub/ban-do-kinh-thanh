@@ -402,3 +402,5 @@ ol.dm li{margin-bottom:.3mm}
 .fmx2,.fmrule,.fmnote{font-size:6.3pt;margin:1mm 0 0;line-height:1.35}
 .fmrule{border-left:.8mm solid var(--gold);padding-left:1.5mm}
 .fmnote{border-left:.8mm solid var(--navy);padding-left:1.5mm;color:#333}
+.card .fn b.sym{display:inline-block!important;width:auto!important;background:var(--navy);color:#fff;font-weight:800;border-radius:.8mm;padding:0 .8mm;margin-right:.3mm}
+.card.top .fn b.sym{background:var(--red)}

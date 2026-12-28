@@ -66,8 +66,9 @@ const none = (t) => ({ ans: t || 'Phân đoạn này không có thành phần n�
 /* ---------- chọn công thức theo thể loại ---------- */
 function keyOf(map, bi){
   const g = map.genre, st = String(map.subtype||'');
-  if(g === 'narrative') return /Phúc Âm|Gospel/i.test(st) || (bi >= 39 && bi <= 42) ? 'gospel' : 'narrative';
-  if(g === 'discourse'){ if(bi >= 39 && bi <= 42) return 'gospel'; if(bi >= 1 && bi <= 4) return 'law'; return 'epistle'; }
+  // Mục sư (28/12/2026): Phúc Âm và tường thuật là một thể loại → mọi văn tường thuật, kể cả Phúc Âm, dùng S → C → T → K → R → M
+  if(g === 'narrative') return 'narrative';
+  if(g === 'discourse'){ if(bi >= 39 && bi <= 43) return 'narrative'; if(bi >= 1 && bi <= 4) return 'law'; return 'epistle'; }
   return F[g] ? g : 'narrative';
 }
 
@@ -85,15 +86,19 @@ function fillNarrative(map, vs, L, ctx){
   const cv = pre.filter(v => PROB.test(v.flat));
   R.C = cv.length ? { ans: `${qs(cv, 16, 2)}.`, tag:'AI' } : none('Bản văn không nêu một xung đột rõ; câu chuyện tiến triển theo lối trình bày (Bar-Efrat ch.3: không phải truyện nào cũng có cốt truyện xung đột).');
   const mid = ci > 1 ? sc.slice(1, ci) : [];
-  R.T = mid.length ? { ans: mid.map(s => `Cảnh ${s.n} (${s.range}): ${s.title}`).join('; ') + '.', tag:'AI' } : (ci === 1 ? { ans: `Câu chuyện đi thẳng từ cảnh mở đầu tới cảnh cao trào (${sc[1].range}).`, tag:'AI' } : none());
+  R.T = mid.length ? { ans: mid.map(s => `${s.sym ? '[' + s.sym + '] ' : ''}Cảnh ${s.n} (${s.range}): ${s.title}`).join('; ') + '.', tag:'AI' } : (ci === 1 ? { ans: `Câu chuyện đi thẳng từ cảnh mở đầu tới cảnh cao trào (${sc[1].range}).`, tag:'AI' } : none());
   R.K = pk ? { ans: `${pk.label}: câu ${pk.range} ${q({ flat: pk.text, c: 0, n: 0 }, 22).replace(/ \(0:0\)$|\s\([^)]*\)$/, '')}${pk.scene ? `, trong cảnh ${pk.sceneN} (${pk.scene})` : ''}. Tiêu chí: ${pk.why.slice(0,3).join('; ')}.${pk.outside ? ' Câu đỉnh nằm ngoài cảnh cao trào của đường cong, Mục sư kiểm lại.' : ''}`, tag:'AI', hi: true } : none();
   const post = ci >= 0 ? sc.slice(ci + 1) : [];
-  R.R = post.length ? { ans: post.map(s => `Cảnh ${s.n} (${s.range}): ${s.title}`).join('; ') + '.', tag:'AI' } : none('Phân đoạn dừng ngay ở cao trào; phần giải quyết nằm ở đoạn kế tiếp, Mục sư đọc tiếp văn mạch.');
+  R.R = post.length ? { ans: post.map(s => `${s.sym ? '[' + s.sym + '] ' : ''}Cảnh ${s.n} (${s.range}): ${s.title}`).join('; ') + '.', tag:'AI' } : none('Phân đoạn dừng ngay ở cao trào; phần giải quyết nằm ở đoạn kế tiếp, Mục sư đọc tiếp văn mạch.');
   const P = L.sermon && L.sermon.p3;
-  R.M = P && P.bigIdea && P.bigIdea.exe ? { ans: `${P.bigIdea.exe} Vì sao trước giả kể câu chuyện này: ${ctx.purpose ? lc(ctx.purpose) : 'xem mục đích của cả sách'}.`, tag:'AI', note:'Big Idea ở phần VI; Mục sư hiệu đính' } : none();
+  const gosp = /Phúc Âm|Gospel/i.test(String(map.subtype||'')) || /Ma-thi-ơ|Mác|Lu-ca|Giăng|Matthew|Mark|Luke|John/.test(String(map.book||'')) && !/^(I|II|III|1|2|3) /.test(String(map.book||''));
+  const IDQ = /(là ai(?=[\s,?])|là Đấng nào|[Ww]ho is this|what manner of man|Con Đức Chúa Trời|Đấng Christ|Đấng Mê-si|Vua dân Giu-đa|Son of God|the Christ|King of the Jews)/;
+  const idv = gosp ? vs.filter(v => IDQ.test(v.flat)) : [];
+  const idTxt = gosp ? ` Câu hỏi riêng của Phúc Âm: sự kiện này bày tỏ Chúa Jêsus là ai?${idv.length ? ` Bản văn: ${idv.slice(0,1).map(v => qc(v, IDQ, 14)).join('')}.` : ''}` : '';
+  R.M = P && P.bigIdea && P.bigIdea.exe ? { ans: `${P.bigIdea.exe} Vì sao trước giả kể câu chuyện này: ${ctx.purpose ? lc(ctx.purpose) : 'xem mục đích của cả sách'}.${idTxt}`, tag:'AI', note:'Big Idea ở phần VI; Mục sư hiệu đính' } : none(idTxt.trim() || undefined);
   return R;
 }
-const lc = s => s ? s[0].toLowerCase() + s.slice(1) : '';
+const lc = s => !s ? '' : /^(Chúa|Đức|Đấng|Thánh|Hội Thánh|Y-sơ-ra-ên|\p{Lu}\p{Ll}*-)/u.test(s) ? s : s[0].toLowerCase() + s.slice(1);
 
 function fillGospel(map, vs, L, ctx){
   const R = {}; const sc = map.scenes||[];
@@ -242,7 +247,7 @@ function fillLaw(map, vs, L, ctx, bi){
 
 /* ---------- ghi chú đối chiếu học thuật cho từng công thức (hiện trong panel) ---------- */
 const NOTE = {
- narrative: 'Đối chiếu với D.A.M. của Mục sư (S + C + X + CL + R + I): công thức này dùng C cho Xung đột và M cho Sứ điệp; D.A.M. dùng C cho Nhân vật, X cho Xung đột và I cho phần kết trong bản văn. Hai bộ ký hiệu được giữ riêng, không gộp; Mục sư chọn bộ nào làm chuẩn. Cao trào luôn là 1–2 câu [MS].',
+ narrative: 'Theo quyết định của Mục sư (28/12/2026), Phúc Âm và tường thuật là một thể loại; mọi văn tường thuật dùng ký hiệu S → C → T → K → R → M, và các ký hiệu này được gắn vào từng cảnh trên đường cong (trang 1). M là sứ điệp rút ra sau khi đọc trọn câu chuyện, không phải một cảnh. Cao trào luôn là 1–2 câu [MS].',
  gospel: 'Phúc Âm vừa là văn tường thuật vừa là văn tiểu sử thần học (Carson–Moo–Morris, “The Gospels as Works of Literature”), nên bản đồ giữ cả đường cong cảnh (trang 1) và công thức C → A → R → I → D.',
  poetry: 'Futato ch.1 tách hai việc: song đối (quan hệ giữa các dòng A và B) và hình ảnh. Vì vậy ô P chỉ ghi quan hệ giữa các dòng; các hình ảnh nằm ở ô I.',
  wisdom: 'Curtis ch.5: châm ngôn không phải lời hứa hay điều luật, nhưng vẫn là mặc khải có thẩm quyền.',
